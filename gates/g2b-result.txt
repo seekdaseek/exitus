@@ -1,0 +1,12 @@
+STONK status 200 
+ n 300 fields pool_address,pool_dex,block_number,block_timestamp,tx_hash,tx_from_address,kind,from_token_address,to_token_address,from_token_amount,to_token_amount,price_from_in_usd,price_to_in_usd,price_from_in_currency_token,price_to_in_currency_token,volume_in_usd,is_anomalous spanMin 12 oldestAgeMin 12 1h buy 3625 sell 5180 pools 40
+QST status 200 
+ n 300 fields pool_address,pool_dex,block_number,block_timestamp,tx_hash,tx_from_address,kind,from_token_address,to_token_address,from_token_amount,to_token_amount,price_from_in_usd,price_to_in_usd,price_from_in_currency_token,price_to_in_currency_token,volume_in_usd,is_anomalous spanMin 168 oldestAgeMin 176 1h buy 1043 sell 1118 pools 9
+QBTC status 200 
+ n 300 fields pool_address,pool_dex,block_number,block_timestamp,tx_hash,tx_from_address,kind,from_token_address,to_token_address,from_token_amount,to_token_amount,price_from_in_usd,price_to_in_usd,price_from_in_currency_token,price_to_in_currency_token,volume_in_usd,is_anomalous spanMin 52 oldestAgeMin 52 1h buy 4480 sell 4975 pools 1
+STONK pool STONK / SOL 791994 h24vol 734435 h1 buys 8
+STONK pool STONK / SOL 456992 h24vol 1100881 h1 buys 123
+STONK pool STONK / SPYx 876554 h24vol 170236 h1 buys 0
+STONK pool STONK / USDC 152539 h24vol 157670 h1 buys 61
+STONK pool STONK / USDC 62392 h24vol 304320 h1 buys 289
+STONK pool STONK / 🟢 82091 h24vol 142211 h1 buys 0

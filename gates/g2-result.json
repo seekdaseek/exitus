@@ -1,0 +1,212 @@
+{
+ "shallow": {
+  "pool": "8XCYgR5xjribxgmvmLeGD6xtKXwLHfVE9A9bYcJSQUHa",
+  "name": "QBTC / SOL",
+  "liq": 27123.0167,
+  "h1": {
+   "vol": "7979.0344631277",
+   "txns": {
+    "buys": 156,
+    "sells": 76,
+    "buyers": 113,
+    "sellers": 48,
+    "unique_traders": 143
+   }
+  },
+  "h24vol": "335113.902167754",
+  "poolFields": "base_token_price_usd,base_token_price_native_currency,quote_token_price_usd,quote_token_price_native_currency,base_token_price_quote_token,quote_token_price_base_token,address,name,pool_name,pool_fee_percentage,pool_created_at,fdv_usd,market_cap_usd,price_change_percentage,transactions,volume_usd,reserve_in_usd,locked_liquidity_percentage",
+  "tradesStatus": 200,
+  "nTrades": 300,
+  "tradeFields": "block_number,block_timestamp,tx_hash,tx_from_address,kind,from_token_address,to_token_address,from_token_amount,to_token_amount,price_from_in_usd,price_to_in_usd,price_from_in_currency_token,price_to_in_currency_token,volume_in_usd,is_anomalous",
+  "sample": {
+   "kind": "buy",
+   "volume_in_usd": "0.047589665106960348054347679819576041039336669825744574",
+   "price_to_in_usd": "0.000168695396181481203672610334816373015861328118226170534766399564",
+   "price_from_in_usd": "62.158822992996925414566191082681404780132899641",
+   "ts": "2026-12-07T11:29:01Z",
+   "from": "0.000765614",
+   "to": "282.104113"
+  },
+  "tradesSpanMin": 81,
+  "oldestAgeMin": 81,
+  "newestAgeMin": 0,
+  "last1h": {
+   "n": 235,
+   "buyUsd": 3831,
+   "sellUsd": 4203
+  },
+  "allTrades": {
+   "buyUsd": 5148,
+   "sellUsd": 4927
+  },
+  "ohlcvStatus": 200,
+  "ohlcvRows": 20,
+  "ohlcvLast3": [
+   {
+    "t": "2026-12-07T11:00:00.000Z",
+    "o": 0.00016896518489045427,
+    "h": 0.00017698730085345118,
+    "l": 0.0001616444595580797,
+    "c": 0.0001686953961814812,
+    "v": 2858.376745359051
+   },
+   {
+    "t": "2026-12-07T10:00:00.000Z",
+    "o": 0.00017471497779520098,
+    "h": 0.00018816798404323813,
+    "l": 0.00016278642761407755,
+    "c": 0.00016896518489045427,
+    "v": 10756.46254518117
+   },
+   {
+    "t": "2026-12-07T09:00:00.000Z",
+    "o": 0.00015426161671756638,
+    "h": 0.00019303869848738604,
+    "l": 0.0001517321192569426,
+    "c": 0.00017471497779520098,
+    "v": 16014.962249640213
+   }
+  ],
+  "ohlcvSum24": 335167
+ },
+ "mid": {
+  "pool": "CN5L4sc6NJEHYGcLX2Rdz9qk4FgTdphJVLWgjNGGovYQ",
+  "name": "QST / SOL",
+  "liq": 161178.6816,
+  "h1": {
+   "vol": "3788.919925367",
+   "txns": {
+    "buys": 23,
+    "sells": 29,
+    "buyers": 14,
+    "sellers": 20,
+    "unique_traders": 31
+   }
+  },
+  "h24vol": "304338.119036769",
+  "poolFields": "base_token_price_usd,base_token_price_native_currency,quote_token_price_usd,quote_token_price_native_currency,base_token_price_quote_token,quote_token_price_base_token,address,name,pool_name,pool_fee_percentage,pool_created_at,fdv_usd,market_cap_usd,price_change_percentage,transactions,volume_usd,reserve_in_usd,locked_liquidity_percentage",
+  "tradesStatus": 200,
+  "nTrades": 300,
+  "tradeFields": "block_number,block_timestamp,tx_hash,tx_from_address,kind,from_token_address,to_token_address,from_token_amount,to_token_amount,price_from_in_usd,price_to_in_usd,price_from_in_currency_token,price_to_in_currency_token,volume_in_usd,is_anomalous",
+  "sample": {
+   "kind": "buy",
+   "volume_in_usd": "123.1903056406339843149999259066182",
+   "price_to_in_usd": "0.00251998163226406198383263787238084819257557253",
+   "price_from_in_usd": "62.098147817639875146184053789",
+   "ts": "2026-12-07T11:28:52Z",
+   "from": "1.9838",
+   "to": "48885.398236"
+  },
+  "tradesSpanMin": 236,
+  "oldestAgeMin": 237,
+  "newestAgeMin": 0,
+  "last1h": {
+   "n": 53,
+   "buyUsd": 1220,
+   "sellUsd": 2692
+  },
+  "allTrades": {
+   "buyUsd": 8086,
+   "sellUsd": 8194
+  },
+  "ohlcvStatus": 200,
+  "ohlcvRows": 24,
+  "ohlcvLast3": [
+   {
+    "t": "2026-12-07T11:00:00.000Z",
+    "o": 0.002548498523612548,
+    "h": 0.002548498523612548,
+    "l": 0.0024959119079046945,
+    "c": 0.0025199816322640615,
+    "v": 981.2206763093074
+   },
+   {
+    "t": "2026-12-07T10:00:00.000Z",
+    "o": 0.0025107727131959737,
+    "h": 0.0026351329555567055,
+    "l": 0.0024952641718896666,
+    "c": 0.002548498523612548,
+    "v": 6256.636426892496
+   },
+   {
+    "t": "2026-12-07T09:00:00.000Z",
+    "o": 0.0024559187744853835,
+    "h": 0.0025172654458648865,
+    "l": 0.002420821591623189,
+    "c": 0.0025107727131959737,
+    "v": 5324.279509748633
+   }
+  ],
+  "ohlcvSum24": 301050
+ },
+ "deep": {
+  "pool": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+  "name": "STONK / SOL",
+  "liq": 780957.5251,
+  "h1": {
+   "vol": "26648.2938550035",
+   "txns": {
+    "buys": 37,
+    "sells": 10,
+    "buyers": 27,
+    "sellers": 7,
+    "unique_traders": 32
+   }
+  },
+  "h24vol": "756144.52576795",
+  "poolFields": "base_token_price_usd,base_token_price_native_currency,quote_token_price_usd,quote_token_price_native_currency,base_token_price_quote_token,quote_token_price_base_token,address,name,pool_name,pool_fee_percentage,pool_created_at,fdv_usd,market_cap_usd,price_change_percentage,transactions,volume_usd,reserve_in_usd,locked_liquidity_percentage",
+  "tradesStatus": 200,
+  "nTrades": 300,
+  "tradeFields": "block_number,block_timestamp,tx_hash,tx_from_address,kind,from_token_address,to_token_address,from_token_amount,to_token_amount,price_from_in_usd,price_to_in_usd,price_from_in_currency_token,price_to_in_currency_token,volume_in_usd,is_anomalous",
+  "sample": {
+   "kind": "sell",
+   "volume_in_usd": "349.63881007565491134111926820868907758171227",
+   "price_to_in_usd": "62.1938093483239",
+   "price_from_in_usd": "0.04719133173551903643000555252187",
+   "ts": "2026-12-07T11:17:52Z",
+   "from": "7408.962561921",
+   "to": "5.621762258"
+  },
+  "tradesSpanMin": 504,
+  "oldestAgeMin": 515,
+  "newestAgeMin": 11,
+  "last1h": {
+   "n": 42,
+   "buyUsd": 4709,
+   "sellUsd": 21809
+  },
+  "allTrades": {
+   "buyUsd": 70096,
+   "sellUsd": 104402
+  },
+  "ohlcvStatus": 200,
+  "ohlcvRows": 24,
+  "ohlcvLast3": [
+   {
+    "t": "2026-12-07T11:00:00.000Z",
+    "o": 0.04798761032491201,
+    "h": 0.04798761032491201,
+    "l": 0.04719133173551903,
+    "c": 0.04719133173551903,
+    "v": 4764.562080191304
+   },
+   {
+    "t": "2026-12-07T10:00:00.000Z",
+    "o": 0.04958873228416709,
+    "h": 0.04958873228416709,
+    "l": 0.04734881281459444,
+    "c": 0.04798761032491201,
+    "v": 30247.8439409757
+   },
+   {
+    "t": "2026-12-07T09:00:00.000Z",
+    "o": 0.05026133052901269,
+    "h": 0.0506022455444504,
+    "l": 0.048425266961251,
+    "c": 0.04958873228416709,
+    "v": 39384.303377858014
+   }
+  ],
+  "ohlcvSum24": 727308
+ }
+}

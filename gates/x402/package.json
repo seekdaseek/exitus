@@ -1,0 +1,1 @@
+{"name":"g4","private":true,"type":"module","dependencies":{"@solana/kit":"^8.6.0","@x402/fetch":"^2.33.0","@x402/svm":"^2.33.0"}}

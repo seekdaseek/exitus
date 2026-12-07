@@ -1,0 +1,22 @@
+{
+  "name": "exitus",
+  "version": "0.1.0",
+  "private": true,
+  "description": "exitus: sells a long-tail token position without crashing the pool, a share of real buy flow per tick",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node --env-file-if-exists=.env dist/index.js",
+    "test": "tsc && node --test --test-reporter=spec \"dist/**/*.test.js\""
+  },
+  "devDependencies": { "@types/node": "24.0.0", "typescript": "5.9.3" },
+  "dependencies": {
+    "@solana-program/system": "0.13.0",
+    "@solana-program/token": "0.15.0",
+    "@solana-program/token-2022": "0.14.1",
+    "@solana/kit": "7.1.1",
+    "@solana/subscriptions": "0.5.0"
+  }
+}

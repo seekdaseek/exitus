@@ -1,0 +1,113 @@
+/** SQLite (node:sqlite). Plans, one row per tick, one row per CoinGecko call. */
+import { DatabaseSync } from 'node:sqlite'
+
+export interface PlanRow {
+  id: number
+  mint: string
+  symbol: string
+  pool: string
+  pool_name: string
+  decimals: number
+  token_program: string
+  mode: 'shadow' | 'live'
+  status: 'active' | 'finished' | 'cancelled'
+  amount_raw: string
+  remaining_raw: string
+  floor_usd: number
+  participation: number
+  max_impact: number
+  start_ms: number
+  deadline_ms: number
+  tick_ms: number
+  min_slice_usd: number
+  created_ms: number
+  start_price_usd: number
+  start_liquidity_usd: number
+  oneshot_json: string
+  final_json: string | null
+  label: string
+}
+
+export interface TickRow {
+  id: number
+  plan_id: number
+  ts: number
+  action: string
+  reason: string
+  size_raw: string
+  size_usd: number
+  quote_out_usd: number | null
+  quote_impact: number | null
+  price_usd: number | null
+  inputs_json: string
+}
+
+export class Store {
+  db: DatabaseSync
+  constructor(path: string) {
+    this.db = new DatabaseSync(path)
+    this.db.exec(`
+      PRAGMA journal_mode = WAL;
+      CREATE TABLE IF NOT EXISTS plans (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, mint TEXT NOT NULL, symbol TEXT NOT NULL, pool TEXT NOT NULL, pool_name TEXT NOT NULL,
+        decimals INTEGER NOT NULL, token_program TEXT NOT NULL, mode TEXT NOT NULL, status TEXT NOT NULL,
+        amount_raw TEXT NOT NULL, remaining_raw TEXT NOT NULL, floor_usd REAL NOT NULL, participation REAL NOT NULL, max_impact REAL NOT NULL,
+        start_ms INTEGER NOT NULL, deadline_ms INTEGER NOT NULL, tick_ms INTEGER NOT NULL, min_slice_usd REAL NOT NULL, created_ms INTEGER NOT NULL,
+        start_price_usd REAL NOT NULL, start_liquidity_usd REAL NOT NULL, oneshot_json TEXT NOT NULL, final_json TEXT, label TEXT NOT NULL DEFAULT ''
+      );
+      CREATE TABLE IF NOT EXISTS ticks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, plan_id INTEGER NOT NULL, ts INTEGER NOT NULL, action TEXT NOT NULL, reason TEXT NOT NULL,
+        size_raw TEXT NOT NULL, size_usd REAL NOT NULL, quote_out_usd REAL, quote_impact REAL, price_usd REAL, inputs_json TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS ticks_plan ON ticks(plan_id, ts);
+      CREATE TABLE IF NOT EXISTS calls (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, endpoint TEXT NOT NULL, status INTEGER NOT NULL, ms INTEGER NOT NULL);
+    `)
+  }
+
+  logCall = (e: { ts: number; endpoint: string; status: number; ms: number }) => {
+    this.db.prepare('INSERT INTO calls(ts,endpoint,status,ms) VALUES (?,?,?,?)').run(e.ts, e.endpoint, e.status, e.ms)
+  }
+
+  insertPlan(p: Omit<PlanRow, 'id'>): number {
+    const cols = Object.keys(p) as Array<keyof typeof p>
+    const r = this.db.prepare(`INSERT INTO plans(${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...cols.map((c) => p[c] as never))
+    return Number(r.lastInsertRowid)
+  }
+  plan(id: number): PlanRow | undefined {
+    return this.db.prepare('SELECT * FROM plans WHERE id = ?').get(id) as PlanRow | undefined
+  }
+  plans(): PlanRow[] {
+    return this.db.prepare('SELECT * FROM plans ORDER BY id').all() as unknown as PlanRow[]
+  }
+  activePlans(): PlanRow[] {
+    return this.db.prepare("SELECT * FROM plans WHERE status = 'active' ORDER BY id").all() as unknown as PlanRow[]
+  }
+  setRemaining(id: number, remaining: bigint) {
+    this.db.prepare('UPDATE plans SET remaining_raw = ? WHERE id = ?').run(remaining.toString(), id)
+  }
+  finish(id: number, status: 'finished' | 'cancelled', final: unknown) {
+    this.db.prepare('UPDATE plans SET status = ?, final_json = ? WHERE id = ?').run(status, JSON.stringify(final), id)
+  }
+  insertTick(t: Omit<TickRow, 'id'>) {
+    this.db.prepare('INSERT INTO ticks(plan_id,ts,action,reason,size_raw,size_usd,quote_out_usd,quote_impact,price_usd,inputs_json) VALUES (?,?,?,?,?,?,?,?,?,?)').run(
+      t.plan_id, t.ts, t.action, t.reason, t.size_raw, t.size_usd, t.quote_out_usd, t.quote_impact, t.price_usd, t.inputs_json,
+    )
+  }
+  ticks(planId: number, limit = 200, offset = 0): TickRow[] {
+    return this.db.prepare('SELECT * FROM ticks WHERE plan_id = ? ORDER BY ts DESC, id DESC LIMIT ? OFFSET ?').all(planId, limit, offset) as unknown as TickRow[]
+  }
+  allTicks(planId: number): TickRow[] {
+    return this.db.prepare('SELECT * FROM ticks WHERE plan_id = ? ORDER BY ts, id').all(planId) as unknown as TickRow[]
+  }
+  lastTickTs(planId: number): number | null {
+    const r = this.db.prepare('SELECT MAX(ts) AS m FROM ticks WHERE plan_id = ?').get(planId) as { m: number | null }
+    return r.m
+  }
+  soldSince(planId: number, sinceMs: number): number {
+    const r = this.db.prepare("SELECT COALESCE(SUM(size_usd),0) AS s FROM ticks WHERE plan_id = ? AND action = 'sell' AND ts > ?").get(planId, sinceMs) as { s: number }
+    return r.s
+  }
+  callStats(sinceMs: number) {
+    return this.db.prepare('SELECT endpoint, COUNT(*) AS n, SUM(status NOT BETWEEN 200 AND 299) AS errors FROM calls WHERE ts > ? GROUP BY endpoint').all(sinceMs)
+  }
+}

@@ -1,0 +1,44 @@
+# local validator, program cloned from MAINNET (solana-test-validator --clone-upgradeable-program De1eg...R44), 2026-12-07T11:52:17Z
+# exitus run: 20 tests = 6 new in mint-kinds (SPL and Token-2022, 6 and 9 decimals, plus a Token-2022 mint with metadataPointer+tokenMetadata like QBTC/QI on mainnet) + 14 copied from nuntius/acervus
+▶ the grant caps the token allowance at the lifetime total, on the real program
+  ▶ pulls succeed up to the total; the allowance reaches 0 and the delegate clears itself
+    ✔ revoke after the allowance is spent still ends with delegate none (413.456667ms)
+  ✔ pulls succeed up to the total; the allowance reaches 0 and the delegate clears itself (11518.726375ms)
+  ✔ the token program refuses a pull the program allows once the allowance is short (6316.252375ms)
+  ▶ a second permission on the same mint raises the allowance by exactly its total
+    ✔ revoking one of two lowers the allowance to what the other can still take (814.645375ms)
+    ✔ revoking the last one ends with delegate none (410.590208ms)
+  ✔ a second permission on the same mint raises the allowance by exactly its total (6479.373708ms)
+✔ the grant caps the token allowance at the lifetime total, on the real program (25379.791417ms)
+    grant signature 4EqJZUSXUSZxX8huMECd7gR4nzzP7ZP9oFRck4KZKq7Kgmw4EDL5rmjJxCtknZ2pvZJebRDNTYZCebvqkfEZirGw
+▶ mandate life cycle on the real program
+  ✔ grant: one transaction, one signer, authority created in the same transaction (829.735ms)
+    pull signature 5zJkENnNMDARqUkkLMU7qufXujDFkdmMx2kdWY1w1PmXjEGUGm1xnbipsoTGuemjH9EPQGLbxMjY12Uif21VfhVc
+  ✔ pull within the cap: signed by the delegatee alone (416.968167ms)
+    refused signature zFG6HHxpAP674sVrknBX48CU6tYHrcUGhzfnLGXdLndpmD23pSygCRLW5vZvPGgZ891aewgVEfKd8THSiNx9h4f err {"InstructionError":[0,{"Custom":400}]}
+  ✔ over-cap pull: the chain refuses with 0x190 and nothing moves (1233.701791ms)
+  ✔ second mandate on the same mint: authority exists, real init_id, still one signer (422.207958ms)
+  ✔ revoke one of two: delegation closed, authority kept for the other (1225.211875ms)
+    revoke signature 3XwKsHu1MVPSWNPPCuBRQcdSbLKVAzNeXgwwZXU4vEKoBGKZSAZdZRmGnfyKYiJqfb6wjVUrRYgBccjRHwKQGj89
+  ✔ revoke the last: one transaction clears the SPL delegate too (824.125ms)
+✔ mandate life cycle on the real program (7418.350125ms)
+RESULT SPL Token 6 decimals: grant ok, allowance 100000000, pulls 60+40 ok, over-cap refused ({"InstructionError":[0,{"Custom":400}]}), delegate none, revoke ok
+▶ exitus: capped hourly delegation on SPL and Token-2022 mints
+  ✔ SPL Token 6 decimals (3891.999083ms)
+RESULT SPL Token 9 decimals: grant ok, allowance 100000000000, pulls 60+40 ok, over-cap refused ({"InstructionError":[0,{"Custom":400}]}), delegate none, revoke ok
+  ✔ SPL Token 9 decimals (4606.776875ms)
+RESULT Token-2022 6 decimals: grant ok, allowance 100000000, pulls 60+40 ok, over-cap refused ({"InstructionError":[0,{"Custom":400}]}), delegate none, revoke ok
+  ✔ Token-2022 6 decimals (3547.061375ms)
+RESULT Token-2022 9 decimals: grant ok, allowance 100000000000, pulls 60+40 ok, over-cap refused ({"InstructionError":[0,{"Custom":400}]}), delegate none, revoke ok
+  ✔ Token-2022 9 decimals (3806.835458ms)
+RESULT Token-2022 6 decimals with metadataPointer + tokenMetadata (pump.fun shape): grant ok, allowance 100000000, pulls 60+40 ok, over-cap refused ({"InstructionError":[0,{"Custom":400}]}), delegate none, revoke ok
+  ✔ Token-2022 6 decimals with metadataPointer + tokenMetadata (pump.fun shape) (4212.103667ms)
+✔ exitus: capped hourly delegation on SPL and Token-2022 mints (21131.42075ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25592.200375
