@@ -8,7 +8,7 @@ npx tsc
 T=$(mktemp -d)
 # runtime needs only the compiled server files: no node_modules, no tests, no localnet chain layer
 tar -C . -czf "$T/exitus-public.tgz" public
-tar -C dist -czf "$T/exitus-dist.tgz" --exclude='*.test.js' --exclude='chain' --exclude='*.map' .
+tar -C dist -czf "$T/exitus-dist.tgz" --exclude='*.test.js' --exclude='fixtures.js' --exclude='chain' --exclude='*.map' .
 LOCAL=$(shasum -a 256 "$T/exitus-dist.tgz" | cut -d' ' -f1)
 ssh -o BatchMode=yes solwatch 'mkdir -p /opt/exitus/incoming'
 scp -q "$T/exitus-dist.tgz" "$T/exitus-public.tgz" solwatch:/opt/exitus/incoming/

@@ -166,6 +166,7 @@ async function submitPlan(override) {
     window.__cancel[o.id] = o.cancel_token
     box.replaceChildren(h('div', { class: 'out' },
       h('p', {}, h('b', {}, 'Run #' + o.id + ' (' + o.symbol + ') started. SHADOW MODE: nothing is signed.')),
+      h('p', {}, 'Token: ', h('b', {}, o.token.name + ' (' + o.token.symbol + ')'), ', mint ', h('code', {}, o.token.mint), o.token.resolved_from ? ' (found from "' + o.token.resolved_from + '": the deepest real liquidity among the exact matches, check it is the one you mean)' : ''),
       h('p', {}, 'Whole position quoted at the start: ', n(usd(o.one_shot_reference.quoted_out_usd), 'jup'), ' for ', n(usd(o.one_shot_reference.position_spot_usd), 'cg'), ' of spot.'),
       h('p', {}, 'Cancel token (shown once, keep it): ', h('code', {}, o.cancel_token)),
       h('p', {}, h('a', { href: '#run-' + o.id }, 'open the run')),
@@ -173,12 +174,21 @@ async function submitPlan(override) {
     location.hash = '#run-' + o.id
     loadTrack()
   } catch (e) {
-    if (e.code === 'oneshot_is_fine' && e.details) {
+    if (e.code === 'ambiguous' && e.details && Array.isArray(e.details.candidates)) {
+      const list = h('div', {})
+      for (const c of e.details.candidates) {
+        const pick = h('button', { type: 'button' }, 'Use this one')
+        pick.addEventListener('click', () => { form.querySelector('input[name=mint]').value = c.mint; box.replaceChildren() })
+        list.append(h('p', {}, h('b', {}, c.name + ' (' + c.symbol + ')'), ' liquidity ', n(usd(c.liquidity_usd), 'cg'), ' ', h('code', {}, c.mint), ' ', pick))
+      }
+      box.replaceChildren(h('div', { class: 'out err' }, h('p', {}, h('b', {}, 'More than one token is called "' + e.details.query + '", and the two deepest are close in liquidity. exitus will not guess.')), list))
+    } else if (e.code === 'oneshot_is_fine' && e.details) {
       const d = e.details
       const again = h('button', { type: 'button' }, 'Start the shadow run anyway (logged as an override)')
       again.addEventListener('click', () => submitPlan(true))
       box.replaceChildren(h('div', { class: 'out err' },
         h('p', {}, h('b', {}, 'Sell now. Slicing would not help here.')),
+        d.token ? h('p', { class: 'small' }, 'Token: ' + d.token.name + ' (' + d.token.symbol + '), mint ', h('code', {}, d.token.mint)) : '',
         h('p', {}, 'One sale of the whole position (', n(usd(d.positionSpotUsd), 'cg'), ' of spot) quotes ', n(usd(d.oneShotQuotedOutUsd), 'jup'), ': a loss of ', n(pct(d.oneShotLossVsRef), 'jup'), ' against the $1 Jupiter reference and ', n(pct(d.oneShotLossVsSpot), 'both'), ' against CoinGecko spot. Your per-slice limit is ', pct(d.perSliceLimit, 2), '. A loss that small cannot be cut further, and waiting only adds the risk of the price falling.'),
         h('p', { class: 'small' }, 'You can still start a shadow run (nothing is sold either way); the override is recorded on the run.'),
         again))
@@ -191,7 +201,7 @@ $('#planform').addEventListener('submit', (ev) => { ev.preventDefault(); submitP
 async function loadBacktest() {
   const box = $('#btbody')
   try {
-    const s = await api('/backtest/summary.json?v=2')
+    const s = await api('/backtest/summary.json?v=3')
     const rows = h('tbody')
     const pc = (x, d = 1) => (x === null || x === undefined ? 'n/a' : (x > 0 ? '+' : '') + x.toFixed(d) + '%')
     for (const g of s.groups.filter((g) => g.mode === 'stack')) {

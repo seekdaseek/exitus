@@ -11,8 +11,8 @@ Steps (per Claude's current help pages, https://support.claude.com/en/articles/1
 4. Leave Client ID, Client secret and Request headers empty. Click Add.
 5. The connector appears in the list with a "Custom" label. Click Connect if it asks.
 6. In a new chat, open the tools menu (the "+" or tools icon under the message box) and switch exitus on for this chat.
-7. Send the request. The tool takes a mint address, not a ticker, so give the mint:
-   Plan a shadow exit of $3,000 of STONK (mint 6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx) over a day.
+7. Send the request in plain words:
+   Plan a shadow exit of $3,000 of STONK over a day.
 8. Claude asks to allow the tool call; allow it.
 
 Team or Enterprise plans: an Owner adds it under Organization settings, then Connectors; members connect themselves. The free plan allows one custom connector.
@@ -24,8 +24,13 @@ Team or Enterprise plans: an Owner adds it under Organization settings, then Con
 - Ask "how is run N doing?" for `run_status`: the per-tick reasons, sold vs allowed, the one-shot comparison.
 - Cancel a plan you made: `cancel_exit` with the cancel token the plan showed once. Wave runs cannot be cancelled this way.
 
+## Tickers and names
+
+`plan_exit` takes a mint address, a ticker or a name in the same field. A ticker is resolved by exitus itself with CoinGecko onchain search on Solana, so it works in clients that have no CoinGecko MCP: exact ticker or name match (case-insensitive), pools counted only when their reserves are at most 100 times their 24h volume (impostor tokens report absurd reserves), liquidity summed per token, deepest wins. If the two deepest are within 3x of each other the call refuses with `ambiguous` and the top 3 (name, mint, liquidity); repeat with the mint. If nothing real matches: `token_not_found`. Every reply, plan or refusal, names the resolved token and mint, so check them.
+
 ## Tested vs not tested
 
-- Tested (7 Dec 2026): initialize, tools/list and tools/call against the live URL by direct JSON-RPC; `GET /mcp` returns 405 with `Allow: POST`; the official MCP SDK client over HTTP and stdio (earlier in the build).
-- NOT tested: adding it through Claude's Connectors screen, and a plain-language request reaching `plan_exit` from a Claude chat. This machine's `claude` CLI session had expired OAuth, so a scripted client run failed before it reached the server. Do that run by hand before recording and note any wording of the tool text that confuses Claude.
-- Claude may not know a token's mint from its ticker. Give the mint, or enable the CoinGecko MCP server in the same chat so it can look the mint up.
+- Tested by hand, 7 Dec 2026, in a real Claude chat with the custom connector added: "plan a shadow exit of $3,000 of STONK over a day" reached `plan_exit` (Claude resolved the mint 6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx itself) and returned `oneshot_is_fine` with 0.48% loss against the $1 reference and 0.52% against CoinGecko spot. A screenshot of that chat exists (taken by the author).
+- Tested by direct JSON-RPC against the live URL: initialize, tools/list, tools/call; `GET /mcp` returns 405 with `Allow: POST`; the official MCP SDK client over HTTP and stdio.
+- Numbers move with the market (the same request measured 0.38% / 0.12% earlier the same day).
+- Not tested: clients other than Claude. The ticker path inside exitus is covered by unit tests and a live check (see LOG.md).

@@ -32,7 +32,7 @@ Needs Node 22.13+ (built-in `node:sqlite`), a CoinGecko Analyst API key. No runt
 ```bash
 git clone <this repo> exitus && cd exitus
 npm ci
-npm test            # 50 tests; 3 localnet tests are skipped without LOCALNET_RPC
+npm test            # 66 tests, 63 run here; 3 localnet tests are skipped without LOCALNET_RPC
 npm run build
 printf 'COINGECKO_API_KEY=%s\nPORT=3048\nEXITUS_DB=./exitus.db\n' "$(cat /path/to/key-file)" > .env   # keep it out of git
 ```
@@ -65,7 +65,7 @@ Deploy (maintainer): `ops/deploy.sh start` uploads `dist/` and `public/` with sh
 | | |
 |---|---|
 | `GET /api/health` `/api/runs` `/api/track` `/api/runs/:id?limit=&offset=` | read; run view has per-tick `soldUsd`, `allowedUsd`, `observedBuyUsd`, `lossVsRef`, `lossVsSpot`, `jupiterImpact`, reason |
-| `POST /api/plans` | shadow plan. `mint`, `amount_usd` (50 to 250000), `hours` (1 to 72; default 72 from $5,000 up, else 24, from the backtest), `override_oneshot` (boolean), `floor_pct`, `participation` (0 to 0.5), `max_loss` (fraction, to 0.1). Returns a cancel token once. 2 running plans per visitor, 8 on the page, 4 creations per hour per visitor |
+| `POST /api/plans` | shadow plan. `mint` (a mint address, or a ticker or name: see below), `amount_usd` (50 to 250000), `hours` (1 to 72; default 72 from $5,000 up, else 24, from the backtest), `override_oneshot` (boolean), `floor_pct`, `participation` (0 to 0.5), `max_loss` (fraction, to 0.1). Returns a cancel token once. 2 running plans per visitor, 8 on the page, 4 creations per hour per visitor |
 | `POST /api/runs/:id/cancel` | needs the cancel token. Wave runs have none |
 
 ## The rule (sizing rule v2)
@@ -90,7 +90,7 @@ A refusal is a tick row with a reason; nothing is skipped silently.
 
 `data_unavailable:coingecko_price` · `data_unavailable:coingecko_trades` · `data_unavailable:jupiter_quote:<detail>` (the failed call is named) · `stale_data:coingecko_price|coingecko_trades` (older than 2 ticks) · `bad_price` · `below_floor` · `quote_below_floor` · `quote_far_from_price` (quote under half of spot) · `bad_trade_rows` (over 20% of rows rejected: NaN, negative, future, anomalous, unknown kind) · `no_buy_volume` · `slice_below_minimum` · `impact_over_limit` (no slice size passes the loss limit) · `impact_limits_slice_below_minimum` · `bad_reference_quote` · `reference_quote_unavailable` · `bad_quote` · `slice_rounds_to_zero` · `not_started` · `live_not_enabled` · stops: `deadline_reached`, `complete`.
 
-At plan time: `bad_mint`, `bad_amount`, `bad_deadline`, `bad_participation`, `bad_impact`, `bad_floor`, `mint_not_found`, `not_a_token_mint`, `decimals_mismatch`, `quote_failed`, **`oneshot_is_fine`** (HTTP 409), and **`unsupported_mint_extension:<name>`**: Token-2022 mints are accepted only with the extensions `metadataPointer`, `tokenMetadata`, `groupPointer`, `tokenGroup`, `groupMemberPointer`, `tokenGroupMember` (the pump.fun shape). Anything else (transfer hook, transfer fee, permanent delegate, non-transferable, pausable, confidential transfer, interest bearing, scaled UI amount, default account state, mint close authority, ...) is refused by name.
+At plan time: `bad_mint`, `bad_amount`, `bad_deadline`, `bad_participation`, `bad_impact`, `bad_floor`, `mint_not_found`, `not_a_token_mint`, `ambiguous` (HTTP 409), `token_not_found` (404), `decimals_mismatch`, `quote_failed`, **`oneshot_is_fine`** (HTTP 409), and **`unsupported_mint_extension:<name>`**: Token-2022 mints are accepted only with the extensions `metadataPointer`, `tokenMetadata`, `groupPointer`, `tokenGroup`, `groupMemberPointer`, `tokenGroupMember` (the pump.fun shape). Anything else (transfer hook, transfer fee, permanent delegate, non-transferable, pausable, confidential transfer, interest bearing, scaled UI amount, default account state, mint close authority, ...) is refused by name.
 
 ## Evidence
 
@@ -126,3 +126,7 @@ At plan creation exitus quotes one sale of the whole position on Jupiter and a $
 ## Backtest notes after the audit
 
 Gains are shown with the share of the position sold beside them. The 70% floor was checked as applied (no rerun). The 0.5 buy-share assumption was measured on the shadow runs: about 0.53, on a small sample. See `docs/backtest/BACKTEST.md`.
+
+## Ticker or name instead of a mint
+
+`mint` (REST) and `plan_exit` (MCP) take a mint address, a ticker or a name. A ticker or name is resolved by exitus with CoinGecko onchain search on Solana (`/onchain/search/pools`), so clients without the CoinGecko MCP work too. Many tokens share a ticker and impostors report absurd reserves, so: only exact ticker or name matches (case-insensitive) count; a pool counts only if its 24h volume is above zero and its reserves are at most 100 times that volume (a fake STONK showed $162M of reserves on $171k of volume on 7 Dec 2026); liquidity is summed per token; the deepest wins. If the runner-up is within 3x of the best, the call refuses with `ambiguous` and the top 3 (name, symbol, mint, liquidity). If nothing plausible matches: `token_not_found`. Every answer, plan or refusal, names the resolved token and mint. Limit: 20 lookups per visitor per hour. Limits of the method: only the first page of search results is read, so liquidity is a floor; a real but very quiet token can be ignored as implausible, give its mint. Tested with impostor fixtures (`src/resolve.test.ts`, `src/api.test.ts`) and live.

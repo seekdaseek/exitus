@@ -34,7 +34,7 @@ Expected: HTTP 409, `oneshot_is_fine`: one sale of the whole position already lo
 
 ## Minute 3 to 4: MCP
 
-Endpoint: https://exitus.ochinimus.app/mcp (Streamable HTTP, no login). Tools: `plan_exit`, `run_status`, `cancel_exit`. In Claude: Customize, Connectors, Add custom connector, paste the URL (steps in `docs/CONNECTOR.md`). Then ask in plain words, giving the mint, for example "Plan a shadow exit of $3,000 of 6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx over a day". The tool takes a mint address, not a ticker. The agent gets the same refusal or a plan with a run id, and `run_status` returns the per-tick reasons.
+Endpoint: https://exitus.ochinimus.app/mcp (Streamable HTTP, no login). Tools: `plan_exit`, `run_status`, `cancel_exit`. In Claude: Customize, Connectors, Add custom connector, paste the URL (steps in `docs/CONNECTOR.md`). Then ask in plain words, for example "Plan a shadow exit of $3,000 of STONK over a day". Tested by hand on 7 Dec 2026 in a real Claude chat with the custom connector added: the request reached `plan_exit` (Claude found the mint itself) and came back with `oneshot_is_fine`, 0.48% loss against the $1 reference and 0.52% against CoinGecko spot. `plan_exit` also accepts a ticker or name without any other tool: it resolves it with CoinGecko onchain search on Solana, takes the deepest plausible liquidity among exact matches, and refuses with `ambiguous` and the top 3 (name, mint, liquidity) when two are within 3x of each other. The reply always names the resolved token and mint. `run_status` returns the per-tick reasons.
 
 Without a client, to see the raw protocol:
 
@@ -47,7 +47,7 @@ curl -s -X POST https://exitus.ochinimus.app/mcp -H 'content-type: application/j
 
 - CoinGecko: token-level trades (the buy flow that sizes every slice), onchain token price and pool data, hourly OHLCV (backtest). See README "How the CoinGecko API is used". The key is server side only.
 - Solana: Jupiter quotes for the Solana pair, the mint account read over Solana RPC (Token-2022 extension refusals), and the allowance layer in `src/chain/` (tested on a local validator only, see below).
-- Run it yourself: README "Run it from this README". `npm test`: 50 pass, 3 localnet tests skipped without a local validator.
+- Run it yourself: README "Run it from this README". `npm test`: 63 pass, 3 localnet tests skipped without a local validator.
 - The backtest (a model) with every case published: `docs/backtest/BACKTEST.md`.
 
 ## What is NOT proven
@@ -59,7 +59,8 @@ curl -s -X POST https://exitus.ochinimus.app/mcp -H 'content-type: application/j
 - The 70% floor only stops selling. It does not rescue a falling-price case in the model.
 - The $1 Jupiter quote used as the "no impact" reference is a proxy, not proven right for every pool.
 - Observed buys are a lower bound on busy tokens (300-trade cap per call), so it tends to under-sell.
-- MCP: checked with the official SDK client over HTTP and stdio and by the repo's tests. It was not tested through Claude's custom connector screen from this machine.
+- MCP: checked with the official SDK client over HTTP and stdio and by the repo's tests, and by hand through Claude's custom connector on 7 Dec 2026 (one chat, one request; other clients untested).
+- Ticker lookup trusts CoinGecko's search. Pools whose reserves are more than 100 times their 24h volume are ignored as implausible (impostor tokens report $160M of reserves on $170k of volume), so a very quiet real token can come back as not found; give the mint then. Liquidity is summed over the pools in the first search page only.
 - Visitor limits are in-memory counters keyed on the Cloudflare client IP header; a restart resets them.
 - The CoinGecko Analyst key ends 31 Dec 2026, after which the live page cannot quote prices.
 - Not investment advice.

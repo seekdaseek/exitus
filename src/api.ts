@@ -8,16 +8,17 @@ import { createPlan, PlanError } from './plan.js'
 import { runView, trackView } from './views.js'
 import { handleRpc, type Backend } from './mcp.js'
 import { num } from './num.js'
+import { looksLikeMint, pickToken, rankCandidates, resolvedView, ResolveError } from './resolve.js'
 import type { Store } from './store.js'
 
 /** F2: stated near the plan form, in the plan response and in the MCP tool description */
 export const TRADE_OFF = 'exitus cuts impact cost; it does not protect you from the price falling while it waits, so the floor matters.'
-export const LIMITS = { minUsd: 50, maxUsd: 250_000, maxHours: 72, maxUserPlans: 8, perIpActive: 2, perIpPerHour: 4 }
+export const LIMITS = { minUsd: 50, maxUsd: 250_000, maxHours: 72, maxUserPlans: 8, perIpActive: 2, perIpPerHour: 4, searchesPerIpPerHour: 20 }
 const sha = (s: string) => createHash('sha256').update(s).digest('hex')
 
 export interface ApiDeps {
   store: Store
-  cg: Pick<Coingecko, 'tokenData' | 'deepestPool'> | null
+  cg: (Pick<Coingecko, 'tokenData' | 'deepestPool'> & Partial<Pick<Coingecko, 'searchPools'>>) | null
   now: () => number
   health: () => unknown
   publicDir: URL
@@ -58,6 +59,7 @@ const STATIC: Record<string, [string, string]> = {
 export function makeApi(d: ApiDeps) {
   const hits = new Map<string, number[]>()
   const ipPlans = new Map<string, number[]>()
+  const searches = new Map<string, number[]>()
 
   const createPublic = async (a: Record<string, unknown>, ip: string) => {
     if (!d.cg) throw new ApiError(503, 'not_ready', 'server has no CoinGecko key configured')
@@ -72,28 +74,50 @@ export function makeApi(d: ApiDeps) {
     if (participation === null || participation <= 0 || participation > 0.5) throw new ApiError(400, 'bad_participation', 'participation must be in (0, 0.5]')
     const maxLoss = a.max_loss === undefined ? 0.01 : num(a.max_loss)
     if (maxLoss === null || maxLoss <= 0 || maxLoss > 0.1) throw new ApiError(400, 'bad_impact', 'max_loss is a fraction in (0, 0.1]: 0.01 means 1 percent')
-    if (typeof a.mint !== 'string') throw new ApiError(400, 'bad_mint', 'mint is required')
+    const given = typeof a.mint === 'string' ? a.mint.trim() : typeof a.token === 'string' ? a.token.trim() : ''
+    if (!given) throw new ApiError(400, 'bad_mint', 'mint is required: a Solana mint address, or a ticker or name such as STONK')
     // abuse limits: each plan costs CoinGecko and Jupiter calls every 5 minutes
     const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000)
     if (recent.length >= LIMITS.perIpPerHour) throw new ApiError(429, 'rate_limited', `at most ${LIMITS.perIpPerHour} plans per hour`)
     const mine = (ipPlans.get(ip) ?? []).filter((id) => d.store.plan(id)?.status === 'active')
     if (mine.length >= LIMITS.perIpActive) throw new ApiError(429, 'too_many_active', `at most ${LIMITS.perIpActive} running plans per visitor`)
     if (d.store.activeUserPlans() >= LIMITS.maxUserPlans) throw new ApiError(429, 'capacity', `the page runs at most ${LIMITS.maxUserPlans} visitor plans at once; try again when one finishes`)
+    // a ticker or name is resolved through CoinGecko onchain search; each search is a CoinGecko call, so it has its own cap
+    let mint = given
+    let resolved: ReturnType<typeof resolvedView> | null = null
+    if (!looksLikeMint(given)) {
+      const tries = (searches.get(ip) ?? []).filter((t) => now - t < 3_600_000)
+      if (tries.length >= LIMITS.searchesPerIpPerHour) throw new ApiError(429, 'rate_limited', `at most ${LIMITS.searchesPerIpPerHour} ticker lookups per hour; give the mint address instead`)
+      searches.set(ip, [...tries, now])
+      if (!d.cg.searchPools) throw new ApiError(501, 'resolve_unavailable', 'ticker lookup is not available here; give the mint address')
+      const found = await d.cg.searchPools(given).catch((e: Error) => {
+        throw new ApiError(502, 'data_unavailable:coingecko_search', e.message)
+      })
+      try {
+        const c = pickToken(given, rankCandidates(found, given))
+        mint = c.mint
+        resolved = resolvedView(c, given)
+      } catch (e) {
+        if (e instanceof ResolveError) throw new ApiError(e.code === 'ambiguous' ? 409 : 404, e.code, e.message, e.details)
+        throw e
+      }
+    }
     hits.set(ip, [...recent, now])
-    const tok = await d.cg.tokenData(a.mint).catch((e: Error) => {
+    const tok = await d.cg.tokenData(mint).catch((e: Error) => {
       throw new ApiError(502, 'data_unavailable:coingecko_price', e.message)
     })
     const token = randomBytes(18).toString('base64url')
     try {
       const p = await createPlan(
         { cg: d.cg, store: d.store, now: d.now, mintCheck: d.mintCheck, quote: d.quote },
-        { mint: a.mint, amountUsd: usd, hours, floorUsd: (tok.priceUsd * floorPct) / 100, participation, maxImpact: maxLoss, label: 'visitor plan', wave: 0, mode: 'shadow', ownerHash: sha(token), overrideOneshot: a.override_oneshot === true ? 'visitor override' : undefined },
+        { mint, amountUsd: usd, hours, floorUsd: (tok.priceUsd * floorPct) / 100, participation, maxImpact: maxLoss, label: 'visitor plan', wave: 0, mode: 'shadow', ownerHash: sha(token), overrideOneshot: a.override_oneshot === true ? 'visitor override' : undefined },
       )
       ipPlans.set(ip, [...mine, p.id])
       const one = JSON.parse(p.oneshot_json) as { spotUsd: number; outUsd: number; impact: number; lossVsRef: number; lossVsSpot: number }
       return {
         id: p.id,
         symbol: p.symbol,
+        token: { name: tok.name, symbol: tok.symbol, mint, resolved_from: resolved ? given : null, ...(resolved ? { liquidity_usd: resolved.liquidity_usd, how: resolved.note } : {}) },
         mode: 'shadow',
         note: 'SHADOW MODE: nothing is signed or sold. Slices are filled at each tick\'s Jupiter quote, which assumes our sells do not change other buyers\' behaviour.',
         cancel_token: token,
@@ -108,7 +132,10 @@ export function makeApi(d: ApiDeps) {
         attribution: ATTRIBUTION,
       }
     } catch (e) {
-      if (e instanceof PlanError) throw new ApiError(e.code === 'oneshot_is_fine' ? 409 : 400, e.code, e.message, e.details)
+      if (e instanceof PlanError) {
+        const token = { name: tok.name, symbol: tok.symbol, mint, resolved_from: resolved ? given : null }
+        throw new ApiError(e.code === 'oneshot_is_fine' ? 409 : 400, e.code, `Token ${tok.name} (${tok.symbol}), mint ${mint}. ${e.message}`, { ...e.details, token })
+      }
       throw new ApiError(502, 'create_failed', (e as Error).message)
     }
   }

@@ -9,6 +9,7 @@ import { checkMint, TOKEN_PROGRAM } from './mint.js'
 import { createPlan } from './plan.js'
 import type { PoolInfo } from './cg.js'
 import type { Quote } from './sizing.js'
+import { search, REAL, FAKE, OTHER, THIRD } from './fixtures.js'
 
 const MINT = 'So11111111111111111111111111111111111111112'
 const NOW = Date.parse('2026-12-07T12:00:00Z')
@@ -31,9 +32,9 @@ after(() => {
   for (const s of servers) s.closeAllConnections()
   for (const s of servers) s.close()
 })
-async function boot(withCg = true) {
+async function boot(withCg = true, cgOver?: any) {
   const store = new Store(':memory:')
-  const handler = makeApi({ store, cg: withCg ? cg : null, now: () => NOW, health: () => ({ ok: true }), publicDir: new URL('../public/', import.meta.url), baseUrl: 'http://test', mintCheck, quote })
+  const handler = makeApi({ store, cg: withCg ? (cgOver ?? cg) : null, now: () => NOW, health: () => ({ ok: true }), publicDir: new URL('../public/', import.meta.url), baseUrl: 'http://test', mintCheck, quote })
   const srv = http.createServer((q, r) => void handler(q, r))
   await new Promise<void>((ok) => srv.listen(0, '127.0.0.1', ok))
   servers.push(srv)
@@ -90,7 +91,7 @@ test('bad plan inputs are refused with a code; live mode cannot be requested', a
   await bad({ ...good, floor_pct: 0 }, 'bad_floor')
   await bad({ ...good, participation: 0.9 }, 'bad_participation')
   await bad({ ...good, max_loss: 1 }, 'bad_impact')
-  await bad({ ...good, mint: 'nope' }, 'bad_mint')
+  await bad({ ...good, mint: 'nope' }, 'resolve_unavailable', 501) // not a mint, so it is a ticker; this fake has no search
   await bad({ amount_usd: 500 }, 'bad_mint')
   const live = await post(t.base + '/api/plans', { ...good, mode: 'live' })
   assert.equal(live.status, 201)
@@ -230,7 +231,7 @@ test('F1 over HTTP and MCP: a small position gets oneshot_is_fine (409) with bot
   assert.equal(r.status, 409)
   const j = (await r.json()) as any
   assert.equal(j.code, 'oneshot_is_fine')
-  assert.match(j.error, /^Sell now\./)
+  assert.match(j.error, /Sell now\./)
   assert.ok(j.details.oneShotLossVsRef <= 0.01 && j.details.oneShotLossVsSpot <= 0.01)
   assert.equal(t.store.plans().length, 0)
   const o = await post(t.base + '/api/plans', { ...small, override_oneshot: true })
@@ -245,7 +246,7 @@ test('F1 over HTTP and MCP: a small position gets oneshot_is_fine (409) with bot
   const rpc = async (a: Record<string, unknown>) => ((await (await post(t.base + '/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'plan_exit', arguments: a } })).json()) as any).result
   const refused = await rpc({ mint: MINT, amount_usd: 50 })
   assert.equal(refused.isError, true)
-  assert.match(refused.content[0].text, /oneshot_is_fine: Sell now\..*% loss against the \$1 reference/s)
+  assert.match(refused.content[0].text, /oneshot_is_fine: Token Test \(TST\), mint \w+\. Sell now\..*% loss against the \$1 reference/s)
   assert.equal((await rpc({ mint: MINT, amount_usd: 50, override_oneshot: true })).isError, false)
   await t.close()
 })
@@ -261,4 +262,100 @@ test('F4: the default deadline is 72 h from $5,000 up and 24 h below, and says s
   assert.equal(t.store.plan(explicit.id)!.deadline_ms - t.store.plan(explicit.id)!.start_ms, 6 * 3_600_000)
   assert.equal(explicit.hours_note, undefined)
   await t.close()
+})
+
+// ---- ticker or name instead of a mint
+
+const tickerCg = (pools: Parameters<typeof search>[0], calls: string[] = []) => ({
+  ...cg,
+  async tokenData(m: string) {
+    return { symbol: 'STONK', name: m === REAL ? 'STONK' : 'Stonk Two', decimals: 6, priceUsd: 0.01, liquidityUsd: 100_000 }
+  },
+  async searchPools(q: string) {
+    calls.push(q)
+    return search(pools, { [REAL]: ['STONK', 'STONK'], [FAKE]: ['STONK', 'STONK'], [OTHER]: ['Stonk Two', 'STONK'], [THIRD]: ['Other', 'OTH'] })
+  },
+})
+const impostorPools = [{ base: FAKE, liq: 161_902_961, vol: 171_350 }, { base: REAL, liq: 804_767, vol: 716_247 }, { base: OTHER, liq: 40_000, vol: 70_000 }]
+
+test('a ticker is resolved past an impostor, the reply names the token and mint, and the plan runs on that mint', async () => {
+  const calls: string[] = []
+  const t = await boot(true, tickerCg(impostorPools, calls))
+  const r = await post(t.base + '/api/plans', { mint: 'stonk', amount_usd: 500, hours: 12 })
+  assert.equal(r.status, 201)
+  const o = (await r.json()) as any
+  assert.deepEqual(calls, ['stonk'])
+  assert.equal(o.token.mint, REAL)
+  assert.equal(o.token.name, 'STONK')
+  assert.equal(o.token.resolved_from, 'stonk')
+  assert.ok(o.token.liquidity_usd > 0)
+  assert.equal(t.store.plan(o.id)!.mint, REAL)
+  await t.close()
+})
+
+test('two same-ticker tokens within 3x: HTTP 409 ambiguous with the top 3, and no plan is created', async () => {
+  const t = await boot(true, tickerCg([{ base: REAL, liq: 900_000, vol: 800_000 }, { base: OTHER, liq: 500_000, vol: 400_000 }, { base: FAKE, liq: 60_000, vol: 50_000 }]))
+  const r = await post(t.base + '/api/plans', { mint: 'STONK', amount_usd: 500 })
+  assert.equal(r.status, 409)
+  const o = (await r.json()) as any
+  assert.equal(o.code, 'ambiguous')
+  assert.deepEqual(o.details.candidates.map((c: any) => c.mint), [REAL, OTHER, FAKE])
+  assert.deepEqual(Object.keys(o.details.candidates[0]).sort(), ['liquidity_usd', 'mint', 'name', 'symbol'])
+  assert.equal(t.store.plans().length, 0)
+  await t.close()
+})
+
+test('only an impostor matches: 404 token_not_found, never a plan', async () => {
+  const t = await boot(true, tickerCg([{ base: FAKE, liq: 161_902_961, vol: 171_350 }]))
+  const r = await post(t.base + '/api/plans', { mint: 'STONK', amount_usd: 500 })
+  assert.equal(r.status, 404)
+  assert.equal(((await r.json()) as any).code, 'token_not_found')
+  assert.equal(t.store.plans().length, 0)
+  await t.close()
+})
+
+test('a mint skips the search and the reply still names the token and mint; a refusal echoes them too', async () => {
+  const calls: string[] = []
+  const t = await boot(true, tickerCg(impostorPools, calls))
+  const r = await post(t.base + '/api/plans', { mint: REAL, amount_usd: 500, hours: 12 })
+  assert.equal(r.status, 201)
+  const o = (await r.json()) as any
+  assert.deepEqual(calls, [], 'no search for a mint')
+  assert.equal(o.token.mint, REAL)
+  assert.equal(o.token.resolved_from, null)
+  const small = await post(t.base + '/api/plans', { mint: 'STONK', amount_usd: 60 })
+  assert.equal(small.status, 409)
+  const e = (await small.json()) as any
+  assert.equal(e.code, 'oneshot_is_fine')
+  assert.match(e.error, new RegExp(`STONK.*${REAL}`))
+  assert.equal(e.details.token.mint, REAL)
+  await t.close()
+})
+
+test('MCP plan_exit takes a ticker; an ambiguous one comes back as an error with the candidates in the text', async () => {
+  const t = await boot(true, tickerCg([{ base: REAL, liq: 900_000, vol: 800_000 }, { base: OTHER, liq: 500_000, vol: 400_000 }]))
+  const rpc = async (a: Record<string, unknown>) => (await (await post(t.base + '/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'plan_exit', arguments: a } })).json()) as any
+  const bad = await rpc({ mint: 'STONK', amount_usd: 500 })
+  assert.equal(bad.result.isError, true)
+  assert.match(bad.result.content[0].text, /ambiguous/)
+  assert.ok(bad.result.content[0].text.includes(REAL) && bad.result.content[0].text.includes(OTHER))
+  const t2 = await boot(true, tickerCg(impostorPools))
+  const ok = (await (await post(t2.base + '/mcp', { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'plan_exit', arguments: { mint: 'STONK', amount_usd: 500 } } })).json()) as any
+  assert.equal(ok.result.isError, false)
+  assert.ok(ok.result.content[0].text.includes(REAL))
+  await t.close()
+  await t2.close()
+})
+
+test('ticker lookups are capped per visitor, and a search failure is named', async () => {
+  const t = await boot(true, tickerCg(impostorPools))
+  let last = 0
+  for (let i = 0; i < 21; i++) last = (await post(t.base + '/api/plans', { mint: 'NOPE', amount_usd: 500 })).status
+  assert.equal(last, 429)
+  const f = await boot(true, { ...tickerCg(impostorPools), async searchPools() { throw new Error('boom') } })
+  const r = await post(f.base + '/api/plans', { mint: 'STONK', amount_usd: 500 })
+  assert.equal(r.status, 502)
+  assert.equal(((await r.json()) as any).code, 'data_unavailable:coingecko_search')
+  await t.close()
+  await f.close()
 })

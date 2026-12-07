@@ -76,6 +76,11 @@ export class Coingecko {
     return { symbol: String(a.symbol ?? ''), name: String(a.name ?? ''), decimals: dec, priceUsd: price, liquidityUsd: liq ?? 0 }
   }
 
+  /** onchain pool search on Solana; pools with their base and quote tokens included (resolve.ts ranks them) */
+  async searchPools(query: string): Promise<unknown> {
+    return this.get(`/onchain/search/pools?query=${encodeURIComponent(query)}&network=${NETWORK}&include=base_token,quote_token&page=1`)
+  }
+
   /** Last 300 trades across ALL pools of the token (same row shape as pool trades, plus pool_address). Parsing and filtering is flow.ts' job. */
   async tokenTrades(mint: string): Promise<unknown[]> {
     const j = (await this.get(`/onchain/networks/${NETWORK}/tokens/${encodeURIComponent(mint)}/trades`)) as { data?: unknown }

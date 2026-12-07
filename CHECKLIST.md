@@ -4,7 +4,7 @@ Deadline 2026-12-15 23:59:59 UTC. Listing: superteam.fun/earn/listing/long-tail-
 
 ## Listing requirements (what to submit)
 - [ ] Public GitHub repo. It is PRIVATE now. Do not flip it before the scrub below. Open the link logged out to check.
-- [ ] README has setup steps and an .env.example with no real keys. The repo has env.example.txt (a .env* write is blocked by the path guard here): rename it to .env.example by hand with `git mv env.example.txt .env.example`, and fix the .gitignore line `!env.example.txt` to `!.env.example`.
+- [x] README has setup steps and an .env.example with no real keys. Done: renamed by hand (commit a45aed6), checked no values in it.
 - [ ] README has "How the CoinGecko API is used" (yes, line 9) and "How Solana is used" (yes, line 22).
 - [ ] README has 2 to 4 screenshots or GIFs. There are NONE yet. Take them after the video: the page with wave-1 runs, one run's tick table, the oneshot_is_fine refusal, the Claude connector chat.
 - [ ] "Data by CoinGecko" attribution shows wherever its data is shown: page, API answers, MCP text. Check the page and /api/health on the day.
@@ -23,7 +23,7 @@ Deadline 2026-12-15 23:59:59 UTC. Listing: superteam.fun/earn/listing/long-tail-
 - [ ] Waves: wave 1 should be finished or near its end (Dec 10 13:50Z), wave 2 started Dec 10 18:00Z, wave 3 started Dec 13 18:00Z. Check /api/track: no wave shows an error.
 - [ ] PM2 `exitus` and `exitus-tunnel` online on the VPS, restarts not climbing.
 - [ ] CoinGecko Analyst key ends 31 Dec 2026. Do not rely on the live page after that; say so in the README.
-- [ ] The README test count (50 pass, 3 skipped) still matches `npm test`.
+- [ ] The README test count (63 pass, 3 skipped) still matches `npm test`.
 
 ## Honesty lines (must stay true in every text)
 - Shadow mode: nothing was sold, nothing signed. Say it in the video's first 10 seconds and in field 5.

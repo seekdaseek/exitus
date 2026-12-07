@@ -4,7 +4,7 @@ Target length 2:40, hard limit 3:00 (the listing says up to 3 minutes). Voiceove
 
 ## Before recording (10 minutes)
 1. https://exitus.ochinimus.app/api/health: mode shadow, keyConfigured true, activePlans 4 or more. Wave 1 (plans 5 to 8) ends Dec 10 13:50Z, so on Dec 9 they are still running with about 48 hours of ticks.
-2. Claude connector added and switched on in a fresh chat (docs/CONNECTOR.md). Do the two prompts below once off camera. This path was NOT tested end to end from the build machine, so find out now whether Claude passes the mint, whether it asks for it, and what it says about the refusal. If Claude does not pick the right tool, adjust the prompt wording, not the server.
+2. Claude connector added and switched on in a fresh chat (docs/CONNECTOR.md). It was tested by hand on Dec 7: "plan a shadow exit of $3,000 of STONK over a day" reached plan_exit and returned oneshot_is_fine. Do the two prompts below once off camera anyway; the server also resolves a ticker itself, so the prompts can say STONK with no mint.
 3. Pick the run for scene 3: the STONK $25k run (plan 8) or the QBTC run with the most refusals. Open it once and note the tick where a refusal reason appears (for example below_floor or no_buy_volume), and a tick that sold. Read the numbers off the page at recording time; do not use any number from this file.
 4. Check the one-shot size for scene 2b: STONK at $25,000 quoted about 1.75% loss against spot on Dec 7, so it should create a plan. Untested at other sizes. If it refuses, say "start it anyway" in the prompt instead (scene 2b alt).
 5. Any plan made during recording is a visitor plan. Save its cancel token, cancel it after (POST /api/runs/ID/cancel).
@@ -16,12 +16,12 @@ Target length 2:40, hard limit 3:00 (the listing says up to 3 minutes). Voiceove
 - Shows: shadow mode, the honest trade-off, the data credit.
 
 0:12 to 0:50 Scene 2a, the Claude connector, plain words, the refusal.
-- Claude chat with the exitus connector on. Type: Plan a shadow exit of $3,000 of STONK (mint 6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx) over a day.
+- Claude chat with the exitus connector on. Type: Plan a shadow exit of $3,000 of STONK over a day.
 - Show the tool call to plan_exit expand, then Claude's answer: sell now. The two numbers (loss vs the $1 reference and vs CoinGecko spot) and the limit must be readable on screen; pause on them 4 seconds.
 - Shows: oneshot_is_fine refusal, the agent telling the user not to use it.
 
 0:50 to 1:10 Scene 2b, a plan that does start.
-- Prompt: Now the same for $25,000 over three days. Claude calls plan_exit, shows the run id, the one-shot quote and the cancel token (blur or crop the token).
+- Prompt: Now the same for $25,000 over three days (say STONK, the server resolves it; the reply names the token and mint, point at them). Claude calls plan_exit, shows the run id, the one-shot quote and the cancel token (blur or crop the token).
 - Alt if refused: say "start it anyway" to show override_oneshot, and say the override is logged.
 
 1:10 to 1:55 Scene 3, per-tick reasons, sold vs allowed.
