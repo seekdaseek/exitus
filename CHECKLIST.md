@@ -6,7 +6,7 @@ Deadline 2026-12-15 23:59:59 UTC. Listing: superteam.fun/earn/listing/long-tail-
 - [ ] Public GitHub repo. It is PRIVATE now. Do not flip it before the scrub below. Open the link logged out to check.
 - [x] README has setup steps and an .env.example with no real keys. Done: renamed by hand (commit a45aed6), checked no values in it.
 - [ ] README has "How the CoinGecko API is used" (yes, line 9) and "How Solana is used" (yes, line 22).
-- [ ] README has 2 to 4 screenshots or GIFs. There are NONE yet. Take them after the video: the page with wave-1 runs, one run's tick table, the oneshot_is_fine refusal, the Claude connector chat.
+- [ ] README has 2 to 4 screenshots or GIFs. Three are in (run tick table, refusal, backtest, docs/screenshots/, taken from the live page 7 Dec 2026). Add the Claude connector chat screenshot as docs/screenshots/connector-chat.png and one README line for it (that makes 4, the maximum). Retake the run table after the Dec 9 recording if you want newer ticks.
 - [ ] "Data by CoinGecko" attribution shows wherever its data is shown: page, API answers, MCP text. Check the page and /api/health on the day.
 - [ ] The listing says an existing project must describe what was built from 1 Dec. exitus was started 6 Dec 2026, so it is new; the README may say so in one line.
 - [ ] No leaked keys. Scan on 7 Dec 2026 over tracked files and all git history found no CoinGecko key (the regex was tested on a known positive first). Re-run before going public, and after any new commit.

@@ -6,6 +6,16 @@ Sells a long-tail Solana token position without crashing the pool. Every 5 minut
 
 Live: <https://exitus.ochinimus.app> (page, track record, plan form) · MCP: `https://exitus.ochinimus.app/mcp` · Data by [CoinGecko](https://www.coingecko.com/).
 
+## Screenshots
+
+Taken from the live page, https://exitus.ochinimus.app, on 7 Dec 2026.
+
+![One run's tick table: observed buys, allowed, sold, slice got, loss against the $1 reference and against CoinGecko spot](docs/screenshots/run-tick-table.png)
+
+![The oneshot_is_fine refusal: a $3,000 STONK position, with both loss numbers and the logged override](docs/screenshots/refusal-oneshot-is-fine.png)
+
+![The backtest, a model: every gain with the share sold beside it](docs/screenshots/backtest-sold-share.png)
+
 ## How the CoinGecko API is used
 
 Analyst key, server side only (`x-cg-pro-api-key`), base `https://pro-api.coingecko.com/api/v3`, network `solana`. Every call is logged (endpoint, status, ms) in the `calls` table.
