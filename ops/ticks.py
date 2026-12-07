@@ -1,33 +1,21 @@
 #!/usr/bin/env python3
-"""Print the newest ticks of every valid run from the local read API (run on the VPS): python3 ops/ticks.py [N] [--all]
-Each sale shows the per-tick ALLOWED amount (10% of the buy volume observed since the previous tick) beside it."""
+"""Print the newest ticks of every valid run from the local API (run on the VPS): python3 ops-ticks.py [N]
+Each sale shows SOLD next to ALLOWED (share x buys observed since the previous tick), and the loss two ways."""
 import json
 import sys
 import urllib.request
 
-args = [a for a in sys.argv[1:] if not a.startswith("--")]
-show_all = "--all" in sys.argv
-n = int(args[0]) if args else 3
-runs = json.load(urllib.request.urlopen("http://127.0.0.1:3048/api/runs"))["runs"]
-for r in runs:
-    if r.get("invalid") and not show_all:
-        print(f"RUN {r['id']} wave{r['wave']} INVALID (rule {r['rule']}): {r['invalidReason']}")
+n = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 3
+get = lambda p: json.load(urllib.request.urlopen("http://127.0.0.1:3048" + p))
+for r in get("/api/runs")["runs"]:
+    if r["invalid"]:
+        print(f"RUN {r['id']} wave{r['wave']} INVALID (rule {r['rule']}), excluded")
         continue
-    d = json.load(urllib.request.urlopen(f"http://127.0.0.1:3048/api/runs/{r['id']}?limit={n}"))
-    p = d["plan"]
-    o = json.loads(p["oneshot_json"])
-    print(f"RUN {p['id']} wave{p['wave']} rule{p['rule']} {p['label']} status={p['status']} floor={p['floor_usd']:.8g} max_loss={p['max_impact']}")
-    print(f"  one-shot at start: spot ${o['spotUsd']:.0f}, quoted out ${o['outUsd']:.2f}, impact {o['impact']*100:.2f}%")
-    for t in reversed(d["ticks"]):
-        i = json.loads(t["inputs_json"])
-        f = i.get("flow") or {}
-        qo = t["quote_out_usd"]
-        al = i.get("allowedUsd")
-        rl = i.get("realisedLoss")
-        ji = i.get("jupiterImpact")
-        flag = " INVALID" if t.get("invalid") else ""
-        print(
-            f"  {t['ts']} {t['action']:5} {t['reason']:24} SOLD=${t['size_usd']:.2f} ALLOWED={'-' if al is None else f'${al:.2f}'} "
-            f"observed_buys=${f.get('buyUsd', 0):.2f} over {f.get('windowMin', 0):.1f}m (covered {f.get('coveredMin', 0):.1f}m trunc={f.get('truncated')}) "
-            f"out={'-' if qo is None else f'${qo:.2f}'} realised_loss={'-' if rl is None else f'{rl*100:.2f}%'} jupiter_impact={'-' if ji is None else f'{ji*100:.2f}%'}{flag}"
-        )
+    v = get(f"/api/runs/{r['id']}?limit={n}")
+    p, rep = v["plan"], v["report"]
+    print(f"RUN {p['id']} wave{p['wave']} rule{p['rule']} {p['label']} {p['status']} one-shot ${rep['oneShot']['quotedOutUsd']:.2f}")
+    pc = lambda x: "-" if x is None else f"{x*100:.2f}%"
+    for t in reversed(v["ticks"]):
+        al = "-" if t["allowedUsd"] is None else f"${t['allowedUsd']:.2f}"
+        ob = "-" if t["observedBuyUsd"] is None else f"${t['observedBuyUsd']:.2f}"
+        print(f"  {t['ts']} {t['action']:5} {t['reason']:24} SOLD=${t['soldUsd']:.2f} ALLOWED={al} buys={ob} loss_vs_ref={pc(t['lossVsRef'])} loss_vs_spot={pc(t['lossVsSpot'])}")
