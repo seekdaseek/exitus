@@ -119,7 +119,7 @@ test('a token response for a different address is refused', async () => {
   assert.equal(d?.reason, 'data_unavailable:coingecko_price')
 })
 
-test('hourly participation holds across ticks, and a run through the deadline stops and reports unsold', async () => {
+test('participation holds across ticks (12 ticks sell at most 10% of the buys observed), and a run through the deadline stops and reports unsold', async () => {
   const s = new Store(':memory:')
   const p = await mk(s, { hours: 2 })
   let sold = 0
@@ -128,9 +128,9 @@ test('hourly participation holds across ticks, and a run through the deadline st
     sold += d?.sizeUsd ?? 0
     NOW += 300_000
   }
-  // 12 ticks in the same simulated hour cannot exceed 10% of the hour's buy volume ($6000 buys -> $600)
-  const hourBuys = tradeRows(12_000).filter((r) => r.attributes.kind === 'buy').reduce((a, r) => a + Number(r.attributes.volume_in_usd), 0)
-  assert.ok(sold <= 0.1 * hourBuys + 0.01, `${sold} <= ${0.1 * hourBuys}`)
+  const observed = s.allTicks(p.id).reduce((a, t) => a + (JSON.parse(t.inputs_json).observedBuyUsd ?? 0), 0)
+  assert.ok(observed > 0)
+  assert.ok(sold <= 0.1 * observed + 1e-9, `${sold} <= ${0.1 * observed}`)
   NOW = p.deadline_ms + 1000
   const stop = await runTick({ cg: fakeCg(), store: s, now: () => NOW, quote }, p.id)
   assert.equal(stop?.action, 'stop')

@@ -1,7 +1,9 @@
 /**
- * Buy flow from CoinGecko pool trades. Field: `kind === "buy"`, summed `volume_in_usd`.
- * The endpoint returns at most 300 trades. When it returns 300 and the oldest is newer than
- * the window start, the window is TRUNCATED: we count only the minutes the trades cover and say so.
+ * Buy flow from CoinGecko token trades. Field: `kind === "buy"`, summed `volume_in_usd`.
+ * The window is (sinceMs, nowMs]: trades since the previous tick, nothing before, nothing after.
+ * The endpoint returns at most 300 trades. When it returns 300 and the oldest is newer than the
+ * window start, the window is TRUNCATED: we count the buys we SEE (a lower bound) and say so.
+ * Nothing is ever scaled up to the window: observed volume is the only volume.
  */
 import { num } from './num.js'
 
@@ -20,9 +22,10 @@ export interface Flow {
   newestAgeMin: number | null
 }
 
-export function analyzeFlow(rows: unknown, nowMs: number, windowMin: number): Flow {
+export function analyzeFlow(rows: unknown, nowMs: number, sinceMs: number): Flow {
   const list = Array.isArray(rows) ? rows : []
-  const windowStart = nowMs - windowMin * 60_000
+  const windowStart = sinceMs
+  const windowMin = Math.max(0, (nowMs - sinceMs) / 60_000)
   let buyUsd = 0
   let sellUsd = 0
   let nBuys = 0
@@ -55,9 +58,10 @@ export function analyzeFlow(rows: unknown, nowMs: number, windowMin: number): Fl
   const rawOldest = rawTs.length ? Math.min(...rawTs) : Infinity
   const truncated = list.length >= MAX_TRADES && rawOldest > windowStart
   const coveredMin = truncated ? Math.max(0, (nowMs - rawOldest) / 60_000) : windowMin
-  const from = truncated ? rawOldest : windowStart
+  const from = windowStart // truncated or not, every row we hold is already inside it or older
   for (const t of good) {
-    if (t.ts < from) continue
+    // (since, now]: a trade stamped exactly at the previous tick was counted then; one stamped after now is next tick's
+    if (t.ts <= from || t.ts > nowMs) continue
     if (t.kind === 'buy') {
       buyUsd += t.usd
       nBuys++

@@ -4,12 +4,16 @@ import { Store } from './store.js'
 import { Coingecko, ATTRIBUTION } from './cg.js'
 import { runDue, runSchedule } from './runner.js'
 import { report } from './tick.js'
+import { RULE_VERSION } from './sizing.js'
 
 const PORT = Number(process.env.PORT ?? 3048)
 const store = new Store(process.env.EXITUS_DB ?? 'exitus.db')
 const key = process.env.COINGECKO_API_KEY ?? ''
 const cg = key ? new Coingecko(key, store.logCall) : null
 const startedMs = Date.now()
+// plans that ran under a retired sizing rule are cancelled and their ticks marked invalid before anything ticks
+const touched = store.invalidateOldRules(RULE_VERSION, 'rule 1 scaled truncated windows up to the hour and over-sold; retired', Date.now(), (id) => report(store, id, Date.now(), null))
+if (touched.length) console.log('invalidated rule-1 plans', touched)
 let lastLoop: { at: number; ticked: number } | null = null
 
 if (!cg) console.error('COINGECKO_API_KEY missing: ticks will not run')
@@ -34,7 +38,7 @@ http
       if (u.pathname === '/api/health') return json(res, 200, { ok: true, keyConfigured: !!key, startedMs, lastLoop, activePlans: store.activePlans().length, attribution: ATTRIBUTION })
       if (u.pathname === '/api/runs')
         return json(res, 200, {
-          runs: store.plans().map((p) => ({ id: p.id, symbol: p.symbol, pool: p.pool_name, mode: p.mode, status: p.status, label: p.label, wave: p.wave, deadline: p.deadline_ms, remainingRaw: p.remaining_raw, amountRaw: p.amount_raw })),
+          runs: store.plans().map((p) => ({ id: p.id, symbol: p.symbol, pool: p.pool_name, mode: p.mode, status: p.status, label: p.label, wave: p.wave, rule: p.rule, invalid: p.rule < RULE_VERSION, invalidReason: p.invalid_reason, deadline: p.deadline_ms, remainingRaw: p.remaining_raw, amountRaw: p.amount_raw })),
           attribution: ATTRIBUTION,
         })
       const m = u.pathname.match(/^\/api\/runs\/(\d+)$/)

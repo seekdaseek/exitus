@@ -1,10 +1,12 @@
 /** The loop: every plan ticks when its interval has passed since its last tick. Restart-safe: state is in SQLite. */
 import type { Deps } from './tick.js'
 import { runTick } from './tick.js'
+import { RULE_VERSION } from './sizing.js'
 
 export async function runDue(deps: Deps, log: (m: string) => void = console.log): Promise<number> {
   let n = 0
   for (const p of deps.store.activePlans()) {
+    if (p.rule < RULE_VERSION) continue // a plan from a retired rule never ticks under the new one
     const last = deps.store.lastTickTs(p.id)
     const now = deps.now()
     // 10 s of slack so a 5-minute timer does not skip a tick on jitter

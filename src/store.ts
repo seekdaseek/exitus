@@ -27,6 +27,9 @@ export interface PlanRow {
   final_json: string | null
   label: string
   wave: number
+  /** sizing rule version the plan ran under; rule 1 over-sold on truncated windows and is invalid */
+  rule: number
+  invalid_reason: string | null
 }
 
 export interface TickRow {
@@ -41,6 +44,7 @@ export interface TickRow {
   quote_impact: number | null
   price_usd: number | null
   inputs_json: string
+  invalid: number
 }
 
 export class Store {
@@ -70,6 +74,26 @@ export class Store {
   private migrate() {
     const cols = this.db.prepare('PRAGMA table_info(plans)').all() as Array<{ name: string }>
     if (!cols.some((c) => c.name === 'wave')) this.db.exec('ALTER TABLE plans ADD COLUMN wave INTEGER NOT NULL DEFAULT 1')
+    // plans that exist before this column ran under rule 1
+    if (!cols.some((c) => c.name === 'rule')) this.db.exec('ALTER TABLE plans ADD COLUMN rule INTEGER NOT NULL DEFAULT 1')
+    if (!cols.some((c) => c.name === 'invalid_reason')) this.db.exec('ALTER TABLE plans ADD COLUMN invalid_reason TEXT')
+    const tcols = this.db.prepare('PRAGMA table_info(ticks)').all() as Array<{ name: string }>
+    if (!tcols.some((c) => c.name === 'invalid')) this.db.exec('ALTER TABLE ticks ADD COLUMN invalid INTEGER NOT NULL DEFAULT 0')
+  }
+  /**
+   * Plans that ran under an older sizing rule: cancel the active ones, mark every tick of every one invalid, keep all rows.
+   * Idempotent. Returns the plan ids it touched this call.
+   */
+  invalidateOldRules(currentRule: number, reason: string, nowMs: number, finalOf: (id: number) => unknown): number[] {
+    const old = this.db.prepare('SELECT id FROM plans WHERE rule < ? AND (invalid_reason IS NULL OR status = ?)').all(currentRule, 'active') as Array<{ id: number }>
+    const stamp = `${reason} (${new Date(nowMs).toISOString()})`
+    for (const { id } of old) {
+      // what the retired rule did is kept as the plan's final record (computed before its ticks are flagged), labelled invalid
+      this.db.prepare('UPDATE plans SET final_json = ? WHERE id = ? AND final_json IS NULL').run(JSON.stringify({ invalid: true, reason, retiredRuleReport: finalOf(id) }), id)
+      this.db.prepare('UPDATE ticks SET invalid = 1 WHERE plan_id = ?').run(id)
+      this.db.prepare("UPDATE plans SET invalid_reason = COALESCE(invalid_reason, ?), status = CASE WHEN status = 'active' THEN 'cancelled' ELSE status END WHERE id = ?").run(stamp, id)
+    }
+    return old.map((o) => o.id)
   }
   addSchedule(wave: number, atMs: number, hours: number) {
     this.db.prepare('INSERT INTO schedule(wave,at_ms,hours) VALUES (?,?,?)').run(wave, atMs, hours)
@@ -113,7 +137,7 @@ export class Store {
   finish(id: number, status: 'finished' | 'cancelled', final: unknown) {
     this.db.prepare('UPDATE plans SET status = ?, final_json = ? WHERE id = ?').run(status, JSON.stringify(final), id)
   }
-  insertTick(t: Omit<TickRow, 'id'>) {
+  insertTick(t: Omit<TickRow, 'id' | 'invalid'>) {
     this.db.prepare('INSERT INTO ticks(plan_id,ts,action,reason,size_raw,size_usd,quote_out_usd,quote_impact,price_usd,inputs_json) VALUES (?,?,?,?,?,?,?,?,?,?)').run(
       t.plan_id, t.ts, t.action, t.reason, t.size_raw, t.size_usd, t.quote_out_usd, t.quote_impact, t.price_usd, t.inputs_json,
     )

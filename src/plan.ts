@@ -4,7 +4,7 @@ import { fetchMint, type MintCheck } from './mint.js'
 import { num, parseRaw, tokensToRaw, rawToTokens } from './num.js'
 import { quoteSell } from './jup.js'
 import type { PlanRow, Store } from './store.js'
-import type { Quote } from './sizing.js'
+import { RULE_VERSION, type Quote } from './sizing.js'
 
 export interface PlanRequest {
   mint: string
@@ -99,6 +99,8 @@ export async function createPlan(d: PlanDeps, r: PlanRequest): Promise<PlanRow> 
     final_json: null,
     label: r.label ?? '',
     wave: r.wave ?? 1,
+    rule: RULE_VERSION,
+    invalid_reason: null,
   }
   const id = d.store.insertPlan(row)
   return d.store.plan(id)!

@@ -6,7 +6,7 @@ import type { Coingecko } from './cg.js'
 import { analyzeFlow } from './flow.js'
 import { quoteSell } from './jup.js'
 import { rawToTokens } from './num.js'
-import { decide, type PlanRules, type Quote } from './sizing.js'
+import { decide, RULE_VERSION, type PlanRules, type Quote } from './sizing.js'
 import type { PlanRow, Store } from './store.js'
 
 export interface Deps {
@@ -14,7 +14,6 @@ export interface Deps {
   store: Store
   now: () => number
   quote?: (mint: string, raw: bigint) => Promise<Quote>
-  windowMin?: number
 }
 
 export const rulesOf = (p: PlanRow): PlanRules => ({
@@ -26,14 +25,14 @@ export const rulesOf = (p: PlanRow): PlanRules => ({
   deadlineMs: p.deadline_ms,
   tickMs: p.tick_ms,
   minSliceUsd: p.min_slice_usd,
-  minCoveredMin: 3,
 })
 
 export async function runTick(deps: Deps, planId: number) {
   const plan = deps.store.plan(planId)
   if (!plan || plan.status !== 'active') return null
   const now = deps.now()
-  const windowMin = deps.windowMin ?? 60
+  // the window is (previous tick, now]. The first tick has no previous tick: it looks back one tick length.
+  const since = deps.store.lastTickTs(plan.id) ?? now - plan.tick_ms
   const failed: string[] = []
   const errs: Record<string, string> = {}
   let price: number | null = null
@@ -51,7 +50,7 @@ export async function runTick(deps: Deps, planId: number) {
     errs.coingecko_price = (p.reason as Error).message
   }
   if (t.status === 'fulfilled') {
-    flow = analyzeFlow(t.value, now, windowMin)
+    flow = analyzeFlow(t.value, now, since)
     flowAt = now
   } else {
     failed.push('coingecko_trades')
@@ -62,11 +61,11 @@ export async function runTick(deps: Deps, planId: number) {
   const quoteFn = deps.quote ?? ((m, r) => quoteSell(m, r))
   let decision
   if (plan.mode !== 'shadow') {
-    decision = { action: 'skip' as const, reason: 'live_not_enabled', sizeRaw: 0n, sizeUsd: 0, quote: null, budgetUsd: null, hourlyRoomUsd: null, notes: [] as string[] }
+    decision = { action: 'skip' as const, reason: 'live_not_enabled', sizeRaw: 0n, sizeUsd: 0, quote: null, budgetUsd: null, refPriceUsd: null, realisedLoss: null, notes: [] as string[] }
   } else {
     decision = await decide(
       rulesOf(plan),
-      { nowMs: now, remainingRaw: remaining, priceUsd: price, priceFetchedMs: priceAt, flow, flowFetchedMs: flowAt, soldLastHourUsd: sold1h, failedCalls: failed },
+      { nowMs: now, remainingRaw: remaining, priceUsd: price, priceFetchedMs: priceAt, flow, flowFetchedMs: flowAt, failedCalls: failed },
       (raw) => quoteFn(plan.mint, raw),
     )
   }
@@ -75,11 +74,17 @@ export async function runTick(deps: Deps, planId: number) {
     liquidityUsd: liq,
     flow,
     soldLastHourUsd: sold1h,
+    sinceMs: since,
     remainingRaw: remaining.toString(),
     remainingTokens: rawToTokens(remaining, plan.decimals),
     failed: errs,
-    budgetUsd: decision.budgetUsd,
-    hourlyRoomUsd: decision.hourlyRoomUsd,
+    /** most this tick may sell: participation x buy volume observed since the previous tick */
+    allowedUsd: decision.budgetUsd,
+    observedBuyUsd: flow?.buyUsd ?? null,
+    refPriceUsd: decision.refPriceUsd,
+    realisedLoss: decision.realisedLoss,
+    jupiterImpact: decision.quote?.impact ?? null,
+    rule: RULE_VERSION,
     notes: decision.notes,
     source: 'Data by CoinGecko (pool, trades); quotes by Jupiter',
   }
@@ -109,7 +114,9 @@ export async function runTick(deps: Deps, planId: number) {
 export function report(store: Store, planId: number, nowMs: number, lastPrice: number | null) {
   const plan = store.plan(planId)!
   const one = JSON.parse(plan.oneshot_json) as { spotUsd: number; outUsd: number; impact: number }
-  const ticks = store.allTicks(planId)
+  const all = store.allTicks(planId)
+  const invalidTicks = all.filter((t) => t.invalid).length
+  const ticks = all.filter((t) => !t.invalid) // invalid ticks (retired rule) stay in the database but never in the numbers
   const sells = ticks.filter((t) => t.action === 'sell')
   const soldRaw = sells.reduce((s, t) => s + BigInt(t.size_raw), 0n)
   const sliceSpot = sells.reduce((s, t) => s + t.size_usd, 0)
@@ -124,6 +131,9 @@ export function report(store: Store, planId: number, nowMs: number, lastPrice: n
   return {
     asOf: nowMs,
     ticks: ticks.length,
+    invalidTicks,
+    invalidReason: plan.invalid_reason,
+    rule: plan.rule,
     sells: sells.length,
     soldTokens: rawToTokens(soldRaw, plan.decimals),
     unsoldTokens,
