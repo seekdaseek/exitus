@@ -191,7 +191,7 @@ $('#planform').addEventListener('submit', (ev) => { ev.preventDefault(); submitP
 async function loadBacktest() {
   const box = $('#btbody')
   try {
-    const s = await api('/backtest/summary.json')
+    const s = await api('/backtest/summary.json?v=2')
     const rows = h('tbody')
     const pc = (x, d = 1) => (x === null || x === undefined ? 'n/a' : (x > 0 ? '+' : '') + x.toFixed(d) + '%')
     for (const g of s.groups.filter((g) => g.mode === 'stack')) {

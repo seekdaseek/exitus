@@ -89,3 +89,4 @@ First two rule-2 ticks (13:50:18Z and 13:55:18Z): every sale at or below its all
 ## Dec 7 2026 audit fixes F1-F6
 
 F1 oneshot_is_fine refusal with logged override (plan.ts, store column oneshot_override, REST 409, MCP, page button), 7 new tests (50 pass, 3 skipped). F2 trade-off sentence everywhere; floor check: applied, no rerun (details in AUDIT.md FIXES). F3 sold share beside every gain (extras.py). F4 default horizon 72 h from $5k else 24 h. F5 "shadow mode" in the headline. F6 measured buy share 0.53, no rerun. Video not started.
+Deployed Dec 7 ~15:35Z (pm2 delete/start/save). Live: $60 position -> 409 oneshot_is_fine, override -> plan #10 (cancelled after the test). Runs 5-8 ticked on across the restart. Static assets versioned ?v=2 because Cloudflare stretches browser cache to 4 h.
