@@ -7,3 +7,4 @@ dist
 !env.example.txt
 gates/*.tmp
 docs/backtest/*.csv
+!.env.example
