@@ -22,6 +22,7 @@ export interface PlanRequest {
   mode?: 'shadow' | 'live'
   label?: string
   wave?: number
+  ownerHash?: string
 }
 
 export class PlanError extends Error {
@@ -101,6 +102,7 @@ export async function createPlan(d: PlanDeps, r: PlanRequest): Promise<PlanRow> 
     wave: r.wave ?? 1,
     rule: RULE_VERSION,
     invalid_reason: null,
+    owner_hash: r.ownerHash ?? null,
   }
   const id = d.store.insertPlan(row)
   return d.store.plan(id)!

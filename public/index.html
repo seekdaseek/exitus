@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>exitus: sell a long-tail position without crashing the pool</title>
+<meta name="description" content="exitus sells at most a share of the real buy flow each tick, never past a loss limit, and refuses on bad data. Shadow mode: nothing is signed. Data by CoinGecko.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>exitus</h1>
+  <p class="tag">Sells a long-tail Solana position without crashing the pool: each 5 minutes, at most a share of the buys that actually happened, never past a loss limit, never under a floor. Refuses on stale or failed data and says which call failed. At the deadline it stops and reports what is unsold; it never dumps.</p>
+  <p class="src-line">Data by <a href="https://www.coingecko.com/" rel="noopener noreferrer">CoinGecko</a>. Quotes by Jupiter. Every number below carries its source: <span class="srcdemo"><a class="src" href="https://www.coingecko.com/" rel="noopener noreferrer">CG</a> = CoinGecko data</span>, <span class="srcdemo"><a class="src jup" href="https://jup.ag/" rel="noopener noreferrer">JUP</a> = Jupiter quote</span>.</p>
+</header>
+<div class="banner" role="note">
+  <strong>SHADOW MODE. Nothing is signed. Nothing is sold.</strong>
+  Each slice is "filled" at that tick's Jupiter quote. Shadow assumes our sells do not change other buyers' behaviour, and that the next quote is not moved by our previous sells. Real fills would differ. Token-2022 mints with any extension other than metadata are refused by name.
+</div>
+<main>
+  <section id="plan">
+    <h2>Plan an exit (shadow)</h2>
+    <form id="planform" autocomplete="off">
+      <label>Token mint<input name="mint" required spellcheck="false" placeholder="base58 mint address" maxlength="44"></label>
+      <label>Position, USD<input name="amount_usd" type="number" min="50" max="250000" step="any" value="2000" required></label>
+      <label>Deadline, hours<input name="hours" type="number" min="1" max="72" value="24" required></label>
+      <label>Floor, % of start price<input name="floor_pct" type="number" min="1" max="99" value="70"></label>
+      <label>Share of observed buys, %<input name="participation_pct" type="number" min="1" max="50" value="10"></label>
+      <label>Loss limit per slice, %<input name="max_loss_pct" type="number" min="0.1" max="10" step="any" value="1"></label>
+      <button type="submit">Start shadow run</button>
+    </form>
+    <p class="small">Shadow only. Limits: $50 to $250,000, up to 72 h, 2 running plans per visitor, 8 on the page. A run ticks every 5 minutes against live CoinGecko and Jupiter data.</p>
+    <div id="planout" aria-live="polite"></div>
+  </section>
+
+  <section id="track">
+    <h2>Track record</h2>
+    <p class="small">Per run: what the slices got against what one sale of the whole position would have quoted at the start. Loss is shown two ways: against the <b>$1 Jupiter reference</b> taken in the same tick (the number the engine limits) and against <b>CoinGecko spot</b> (what the tokens were worth). Runs made under the retired sizing rule 1 are excluded from every number; they are listed at the bottom.</p>
+    <div id="trackbody">loading</div>
+  </section>
+
+  <section id="run" hidden>
+    <h2 id="runtitle">Run</h2>
+    <div id="runbody"></div>
+  </section>
+
+  <section id="backtest">
+    <h2>Backtest: a model, not fills</h2>
+    <div id="btbody">loading</div>
+  </section>
+
+  <section id="refusals">
+    <h2>When it refuses</h2>
+    <p class="small">A refusal is a tick with a reason, shown in the run table. The reasons: <code>data_unavailable:coingecko_price</code>, <code>data_unavailable:coingecko_trades</code>, <code>data_unavailable:jupiter_quote</code> (the call that failed is named), <code>stale_data:*</code> (an input older than two ticks), <code>bad_price</code>, <code>below_floor</code>, <code>quote_below_floor</code>, <code>quote_far_from_price</code>, <code>bad_trade_rows</code>, <code>no_buy_volume</code>, <code>slice_below_minimum</code>, <code>impact_over_limit</code>, <code>impact_limits_slice_below_minimum</code>, <code>bad_reference_quote</code>, <code>reference_quote_unavailable</code>, <code>bad_quote</code>, <code>slice_rounds_to_zero</code>, <code>live_not_enabled</code>, and the stops <code>deadline_reached</code> and <code>complete</code>. Mints refused at plan time: <code>unsupported_mint_extension:*</code> (Token-2022 beyond metadata), <code>mint_not_found</code>, <code>not_a_token_mint</code>.</p>
+  </section>
+
+  <section id="mcp">
+    <h2>For agents: MCP</h2>
+    <p class="small">Streamable HTTP endpoint <code>https://exitus.ochinimus.app/mcp</code>. Tools: <code>plan_exit</code> (shadow only), <code>run_status</code>, <code>cancel_exit</code>. Over stdio: <code>EXITUS_API=https://exitus.ochinimus.app node dist/mcp-stdio.js</code>. Same limits as the form.</p>
+  </section>
+</main>
+<footer>
+  <p class="small">Data by <a href="https://www.coingecko.com/" rel="noopener noreferrer">CoinGecko</a>. Not investment advice. Shadow mode: no transaction is ever signed by this page.</p>
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>
