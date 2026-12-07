@@ -10,6 +10,8 @@ import { handleRpc, type Backend } from './mcp.js'
 import { num } from './num.js'
 import type { Store } from './store.js'
 
+/** F2: stated near the plan form, in the plan response and in the MCP tool description */
+export const TRADE_OFF = 'exitus cuts impact cost; it does not protect you from the price falling while it waits, so the floor matters.'
 export const LIMITS = { minUsd: 50, maxUsd: 250_000, maxHours: 72, maxUserPlans: 8, perIpActive: 2, perIpPerHour: 4 }
 const sha = (s: string) => createHash('sha256').update(s).digest('hex')
 
@@ -29,10 +31,18 @@ export class ApiError extends Error {
     public status: number,
     public code: string,
     message: string,
+    public details: Record<string, unknown> = {},
   ) {
     super(message)
   }
 }
+
+/**
+ * F4: the default deadline comes from the backtest (docs/backtest/BACKTEST.md). At $10k and $25k a 72 h deadline beat 24 h
+ * (median gain +1.9% vs +1.3% and +4.1% vs +2.8%, fewer losing cases, much more of the position sold); at $2k they tie.
+ * The backtest has no size between $2k and $10k: $5k is where this default switches, a judgement, not a measurement.
+ */
+export const defaultHours = (usd: number): number => (usd >= 5000 ? 72 : 24)
 
 const STATIC: Record<string, [string, string]> = {
   '/': ['index.html', 'text/html; charset=utf-8'],
@@ -54,7 +64,7 @@ export function makeApi(d: ApiDeps) {
     const now = d.now()
     const usd = num(a.amount_usd ?? a.amountUsd)
     if (usd === null || usd < LIMITS.minUsd || usd > LIMITS.maxUsd) throw new ApiError(400, 'bad_amount', `amount_usd must be between ${LIMITS.minUsd} and ${LIMITS.maxUsd}`)
-    const hours = a.hours === undefined ? 24 : num(a.hours)
+    const hours = a.hours === undefined ? defaultHours(usd) : num(a.hours)
     if (hours === null || hours < 1 || hours > LIMITS.maxHours) throw new ApiError(400, 'bad_deadline', `hours must be between 1 and ${LIMITS.maxHours}`)
     const floorPct = a.floor_pct === undefined ? 70 : num(a.floor_pct)
     if (floorPct === null || floorPct < 1 || floorPct > 99) throw new ApiError(400, 'bad_floor', 'floor_pct must be between 1 and 99')
@@ -77,10 +87,10 @@ export function makeApi(d: ApiDeps) {
     try {
       const p = await createPlan(
         { cg: d.cg, store: d.store, now: d.now, mintCheck: d.mintCheck, quote: d.quote },
-        { mint: a.mint, amountUsd: usd, hours, floorUsd: (tok.priceUsd * floorPct) / 100, participation, maxImpact: maxLoss, label: 'visitor plan', wave: 0, mode: 'shadow', ownerHash: sha(token) },
+        { mint: a.mint, amountUsd: usd, hours, floorUsd: (tok.priceUsd * floorPct) / 100, participation, maxImpact: maxLoss, label: 'visitor plan', wave: 0, mode: 'shadow', ownerHash: sha(token), overrideOneshot: a.override_oneshot === true ? 'visitor override' : undefined },
       )
       ipPlans.set(ip, [...mine, p.id])
-      const one = JSON.parse(p.oneshot_json) as { spotUsd: number; outUsd: number; impact: number }
+      const one = JSON.parse(p.oneshot_json) as { spotUsd: number; outUsd: number; impact: number; lossVsRef: number; lossVsSpot: number }
       return {
         id: p.id,
         symbol: p.symbol,
@@ -91,11 +101,14 @@ export function makeApi(d: ApiDeps) {
         url: `${d.baseUrl}/#run-${p.id}`,
         deadline: new Date(p.deadline_ms).toISOString(),
         rules: { participation, max_loss: maxLoss, floor_usd: p.floor_usd, tick_minutes: p.tick_ms / 60_000 },
-        one_shot_reference: { position_spot_usd: one.spotUsd, quoted_out_usd: one.outUsd, price_impact: one.impact, source: 'Jupiter quote of the whole position at start' },
+        trade_off: TRADE_OFF,
+        hours_note: a.hours === undefined ? `deadline defaulted to ${hours} h for a $${Math.round(usd)} position (backtest: 72 h beat 24 h from $10k up, they tie at $2k)` : undefined,
+        oneshot_override: p.oneshot_override ?? undefined,
+        one_shot_reference: { position_spot_usd: one.spotUsd, quoted_out_usd: one.outUsd, price_impact: one.impact, loss_vs_reference: one.lossVsRef, loss_vs_spot: one.lossVsSpot, source: 'Jupiter quote of the whole position at start' },
         attribution: ATTRIBUTION,
       }
     } catch (e) {
-      if (e instanceof PlanError) throw new ApiError(400, e.code, e.message)
+      if (e instanceof PlanError) throw new ApiError(e.code === 'oneshot_is_fine' ? 409 : 400, e.code, e.message, e.details)
       throw new ApiError(502, 'create_failed', (e as Error).message)
     }
   }
@@ -211,7 +224,7 @@ export function makeApi(d: ApiDeps) {
       }
       return send(res, 404, { error: 'not found' })
     } catch (e) {
-      if (e instanceof ApiError) return send(res, e.status, { error: e.message, code: e.code })
+      if (e instanceof ApiError) return send(res, e.status, { error: e.message, code: e.code, ...(Object.keys(e.details).length ? { details: e.details } : {}) })
       console.error('api', (e as Error).message)
       return send(res, 500, { error: 'internal error' })
     }

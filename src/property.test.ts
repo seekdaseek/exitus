@@ -80,7 +80,7 @@ test('property: any 12 consecutive ticks sell at most 10% of the buy volume obse
       return { inRaw: raw, outUsd: usd * (1 - impact), impact }
     }
     const store = new Store(':memory:')
-    const plan = await createPlan({ cg, store, now: () => now, mintCheck: okMint, quote }, { mint: MINT, amountUsd: 5_000_000, hours: 24, floorUsd: 0.001 })
+    const plan = await createPlan({ cg, store, now: () => now, mintCheck: okMint, quote }, { mint: MINT, amountUsd: 5_000_000, hours: 24, floorUsd: 0.001, overrideOneshot: 'test' })
 
     const windows: Array<{ from: number; to: number }> = []
     let prev = now - TICK // the first tick looks back one tick length

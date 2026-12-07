@@ -22,5 +22,7 @@ export function waveRequests(wave: number, hours: number, priceOf: (mint: string
     maxImpact: s.maxImpact,
     label: `wave${wave} ${s.label}`,
     wave,
+    // wave runs are the operator's fixed experiment: they start even if a one-shot sale were within the limit
+    overrideOneshot: 'operator wave',
   }))
 }

@@ -13,16 +13,26 @@ Pools: 21 long-tail Solana pools (liquidity $25k to $1.5M, at least 10 days of h
 
 ## Results (impact mode `stack`, conservative)
 
-| size | horizon | cases | exitus worse than one-shot | median gain | p10 | p90 | median execution-only gain | median share sold | worst case |
-|---|---|---|---|---|---|---|---|---|---|
-| $2,000 | 24 h | 3,403 | 45% | +0.1% | -6.3% | +12.9% | +0.5% | 100% | -44% |
-| $10,000 | 24 h | 3,403 | 35% | +1.3% | -5.3% | +21.5% | +1.8% | 65% | -41% |
-| $25,000 | 24 h | 3,403 | 29% | +2.8% | -3.7% | +24.3% | +3.3% | 26% | -34% |
-| $2,000 | 72 h | 3,235 | 45% | +0.1% | -6.9% | +17.1% | +0.9% | 100% | -51% |
-| $10,000 | 72 h | 3,235 | 33% | +1.9% | -5.9% | +29.9% | +2.7% | 100% | -38% |
-| $25,000 | 72 h | 3,235 | 25% | +4.1% | -3.9% | +41.7% | +4.7% | 76% | -27% |
+| size | horizon | cases | exitus worse than one-shot | median gain (share sold) | cases that sold 90%+ | median gain: sold 90%+ / sold less | p10 (share sold) | p90 (share sold) | median execution-only gain | worst case (share sold) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| $2,000 | 24 h | 3,403 | 45% | +0.1% (100%) | 67% | +0.3% / +0.0% | -6.3% (100%) | +12.9% (100%) | +0.5% | -44% (6%) |
+| $10,000 | 24 h | 3,403 | 35% | +1.3% (65%) | 45% | +1.8% / +0.5% | -5.3% (23%) | +21.5% (71%) | +1.8% | -41% (13%) |
+| $25,000 | 24 h | 3,403 | 29% | +2.8% (26%) | 32% | +4.9% / +1.3% | -3.7% (6%) | +24.3% (71%) | +3.3% | -34% (5%) |
+| $2,000 | 72 h | 3,235 | 45% | +0.1% (100%) | 75% | +0.3% / -0.1% | -6.9% (100%) | +17.1% (100%) | +0.9% | -51% (12%) |
+| $10,000 | 72 h | 3,235 | 33% | +1.9% (100%) | 62% | +2.7% / +0.1% | -5.9% (72%) | +29.9% (100%) | +2.7% | -38% (11%) |
+| $25,000 | 72 h | 3,235 | 25% | +4.1% (76%) | 47% | +6.2% / +2.1% | -3.9% (9%) | +41.7% (99%) | +4.7% | -27% (38%) |
+
+Read every gain with the share sold beside it (audit F3). "+2.8% at $25k / 24 h" is the median over cases in which exitus typically sold 26% of the position; it is not "selling $25k comes out 2.8% better". The unsold part is valued as dumped at the deadline price, which is a pricing convention, not a sale. The share-sold figures in the p10/p90/worst columns are the median share sold among the cases in the 5th to 15th and 85th to 95th percentile of gain, and of the single worst case. Computed from `cases.csv` by `backtest/extras.py`; nothing was re-simulated.
 
 Impact mode `recover` (optimistic) is in `summary.json`; it shifts the medians up by 0.3 to 0.8 points.
+
+## Horizon default (audit F4)
+
+The page and API default to 72 h from $5,000 up and 24 h below. Basis, `stack` mode: at $10k the median gain is +1.9% at 72 h vs +1.3% at 24 h (losing cases 33% vs 35%, share sold 100% vs 65%); at $25k +4.1% vs +2.8% (25% vs 29% losing, 76% vs 26% sold); at $2k they tie (+0.1% both, 45% losing), so 24 h. Costs of 72 h: the p10 at $10k is slightly worse (-5.9% vs -5.3%) and the position is exposed to the price for three days. The $5,000 switch is a judgement: the backtest has no size between $2k and $10k.
+
+## Floor check (audit F2)
+
+The 70% floor (`FLOOR_PCT`, default 0.7) was applied in the published run. Check: the same 20 pools and the same data re-run with FLOOR_PCT=0 (no floor) against FLOOR_PCT=0.7, 18,036 common `stack` cases. With the floor, selling was skipped for at least one hour in 1,049 cases (5.8%); without it, 0. The sold share differs in 869 cases. Medians barely move (24 h $10k: +2.12% with the floor, +2.17% without; see AUDIT.md FIXES for every row). So no rerun was needed. Caveat, stated plainly: in this model the floor only stops selling, and the unsold remainder is still valued as dumped at the deadline price. It therefore does not rescue a falling-price case. Whether the floor helps live depends on the user's real alternative for the unsold part, which the backtest does not model.
 
 ## What this says, plainly
 
@@ -33,7 +43,7 @@ Impact mode `recover` (optimistic) is in `summary.json`; it shifts the medians u
 
 ## Not modelled
 
-Historical liquidity (L is today's); routing over several pools and concentrated liquidity (the model is one constant-product pool, conservative on deep pools); slippage and fees beyond impact; MEV and sandwiching; buy/sell split (assumed 50/50); our own sells changing other traders' behaviour; the 300-trade window limit and Jupiter quote noise that the live engine faces; exits where the token is delisted or the pool is pulled.
+Historical liquidity (L is today's); routing over several pools and concentrated liquidity (the model is one constant-product pool, conservative on deep pools); slippage and fees beyond impact; MEV and sandwiching; buy/sell split (assumed 50/50; measured on the three live shadow runs, see below); our own sells changing other traders' behaviour; the 300-trade window limit and Jupiter quote noise that the live engine faces; exits where the token is delisted or the pool is pulled.
 
 ## Pools
 
@@ -62,3 +72,7 @@ Historical liquidity (L is today's); routing over several pools and concentrated
 | BIRB / USDC | $1,484,577 | $1,380,902 | 1000 h | 954 | 33% | +0.6% |
 
 Reproduce: `node --env-file=<env with COINGECKO_API_KEY> backtest/backtest.mjs OUTDIR` (the list of pools changes with the day's trending and new pools; the committed outputs are the run of 7 Dec 2026).
+
+## Buy share: measured vs assumed (audit F6)
+
+The model assumes buys are 50% of volume. Measured from the CoinGecko token-level trades the three wave-1 shadow runs recorded (rule 2, 20 ticks each, about 100 minutes per token, so a small sample): QBTC 0.49 of volume by USD (0.59 by trade count), QST 0.70 (0.27 by count: buys $5,488 vs sells $2,315), STONK 0.54 (0.51 by count). Volume-weighted across the three: 0.53. Per-tick medians 0.46, 0.51, 0.50. That is close to 0.5 overall; QST is an outlier on tiny volume. The backtest was not rerun. Treat 0.5 as unverified beyond roughly 100 minutes of three tokens.

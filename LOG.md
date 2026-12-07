@@ -85,3 +85,7 @@ First two rule-2 ticks (13:50:18Z and 13:55:18Z): every sale at or below its all
 - Observation for the audit: on QBTC the loss vs CoinGecko spot (7.0% and 5.8% so far) is several times the loss vs the $1 reference (1.75%, 0.78%). The reference removes a cost every size pays. Both are shown.
 - Tests: 43 pass, 3 localnet skipped (api.test.ts adds HTTP, abuse limits, cancel, track exclusion, MCP HTTP, MCP stdio spawn).
 - Traps hit: a built-in safety check blocks bash heredocs that rewrite source files in this environment (use the editor tools); node:test reporters hide assertion text, use --test-reporter=tap; test servers must be closed in an after() hook or the run hangs.
+
+## Dec 7 2026 audit fixes F1-F6
+
+F1 oneshot_is_fine refusal with logged override (plan.ts, store column oneshot_override, REST 409, MCP, page button), 7 new tests (50 pass, 3 skipped). F2 trade-off sentence everywhere; floor check: applied, no rerun (details in AUDIT.md FIXES). F3 sold share beside every gain (extras.py). F4 default horizon 72 h from $5k else 24 h. F5 "shadow mode" in the headline. F6 measured buy share 0.53, no rerun. Video not started.

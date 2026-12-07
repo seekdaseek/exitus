@@ -4,7 +4,7 @@ import { fetchMint, type MintCheck } from './mint.js'
 import { num, parseRaw, tokensToRaw, rawToTokens } from './num.js'
 import { quoteSell } from './jup.js'
 import type { PlanRow, Store } from './store.js'
-import { RULE_VERSION, type Quote } from './sizing.js'
+import { REF_USD, RULE_VERSION, realisedLoss, type Quote } from './sizing.js'
 
 export interface PlanRequest {
   mint: string
@@ -23,12 +23,15 @@ export interface PlanRequest {
   label?: string
   wave?: number
   ownerHash?: string
+  /** accept a plan although one sale of the whole position loses no more than the per-slice limit; the reason is stored and logged */
+  overrideOneshot?: string
 }
 
 export class PlanError extends Error {
   constructor(
     public code: string,
     message: string,
+    public details: Record<string, unknown> = {},
   ) {
     super(message)
   }
@@ -75,6 +78,24 @@ export async function createPlan(d: PlanDeps, r: PlanRequest): Promise<PlanRow> 
     throw new PlanError('quote_failed', `one-shot reference quote failed: ${e.message}`)
   })
   const spotUsd = rawToTokens(amountRaw, mc.decimals) * price
+  // F1: does slicing have anything to fix? Same loss definition the engine enforces per slice: against a $1 Jupiter quote.
+  const quoteFn = d.quote ?? ((m: string, raw: bigint) => quoteSell(m, raw))
+  const refRaw = tokensToRaw(REF_USD / price, mc.decimals)
+  const refQ = refRaw && refRaw > 0n ? await quoteFn(r.mint, refRaw).catch(() => null) : null
+  const refPriceUsd = refQ && refRaw ? refQ.outUsd / rawToTokens(refRaw, mc.decimals) : null
+  const oneShotLoss = refPriceUsd && refPriceUsd > 0 ? realisedLoss(q.outUsd, rawToTokens(amountRaw, mc.decimals), refPriceUsd) : null
+  const lossVsSpot = spotUsd > 0 ? 1 - q.outUsd / spotUsd : null
+  if (oneShotLoss === null) throw new PlanError('quote_failed', 'could not take the $1 reference quote needed to compare with a one-shot sale')
+  const override = r.overrideOneshot ? String(r.overrideOneshot) : null
+  const f = (x: number | null) => (x === null ? 'n/a' : (x * 100).toFixed(2) + '%')
+  if (oneShotLoss <= maxImpact && !override) {
+    throw new PlanError(
+      'oneshot_is_fine',
+      `Sell now. One sale of the whole position quotes ${f(oneShotLoss)} loss against the $1 reference (${f(lossVsSpot)} against CoinGecko spot), which is no more than your per-slice limit of ${f(maxImpact)}. Slicing cannot improve on that and only adds the risk of the price falling while it waits. To start a shadow run anyway, set override_oneshot (it is logged).`,
+      { oneShotLossVsRef: oneShotLoss, oneShotLossVsSpot: lossVsSpot, perSliceLimit: maxImpact, oneShotQuotedOutUsd: q.outUsd, positionSpotUsd: spotUsd },
+    )
+  }
+  if (override && oneShotLoss <= maxImpact) console.log(`plan override oneshot_is_fine: ${r.mint} $${spotUsd.toFixed(0)} one-shot loss ${f(oneShotLoss)} <= limit ${f(maxImpact)}, reason: ${override}`)
   const row: Omit<PlanRow, 'id'> = {
     mint: r.mint,
     symbol: tok.symbol,
@@ -96,13 +117,14 @@ export async function createPlan(d: PlanDeps, r: PlanRequest): Promise<PlanRow> 
     created_ms: now,
     start_price_usd: price,
     start_liquidity_usd: tok.liquidityUsd,
-    oneshot_json: JSON.stringify({ at: now, spotUsd, outUsd: q.outUsd, impact: q.impact, source: 'Jupiter quote, full amount, one sell' }),
+    oneshot_json: JSON.stringify({ at: now, spotUsd, outUsd: q.outUsd, impact: q.impact, lossVsRef: oneShotLoss, lossVsSpot, refPriceUsd, source: 'Jupiter quote, full amount, one sell' }),
     final_json: null,
     label: r.label ?? '',
     wave: r.wave ?? 1,
     rule: RULE_VERSION,
     invalid_reason: null,
     owner_hash: r.ownerHash ?? null,
+    oneshot_override: oneShotLoss <= maxImpact ? override : null,
   }
   const id = d.store.insertPlan(row)
   return d.store.plan(id)!

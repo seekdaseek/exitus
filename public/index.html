@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>exitus: sell a long-tail position without crashing the pool</title>
+<title>exitus (shadow mode): plans a long-tail exit without crashing the pool</title>
 <meta name="description" content="exitus sells at most a share of the real buy flow each tick, never past a loss limit, and refuses on bad data. Shadow mode: nothing is signed. Data by CoinGecko.">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header>
-  <h1>exitus</h1>
-  <p class="tag">Sells a long-tail Solana position without crashing the pool: each 5 minutes, at most a share of the buys that actually happened, never past a loss limit, never under a floor. Refuses on stale or failed data and says which call failed. At the deadline it stops and reports what is unsold; it never dumps.</p>
+  <h1>exitus <span class="mode">shadow mode: nothing is sold</span></h1>
+  <p class="tag"><b>Shadow mode: it plans and simulates, it does not sell or sign anything.</b> Plans the sale of a long-tail Solana position without crashing the pool: each 5 minutes, it simulates selling at most a share of the buys that actually happened, never past a loss limit, never under a floor. Refuses on stale or failed data and says which call failed. At the deadline it stops and reports what is unsold; it never dumps.</p>
   <p class="src-line">Data by <a href="https://www.coingecko.com/" rel="noopener noreferrer">CoinGecko</a>. Quotes by Jupiter. Every number below carries its source: <span class="srcdemo"><a class="src" href="https://www.coingecko.com/" rel="noopener noreferrer">CG</a> = CoinGecko data</span>, <span class="srcdemo"><a class="src jup" href="https://jup.ag/" rel="noopener noreferrer">JUP</a> = Jupiter quote</span>.</p>
 </header>
 <div class="banner" role="note">
@@ -20,6 +20,7 @@
 <main>
   <section id="plan">
     <h2>Plan an exit (shadow)</h2>
+    <p class="tradeoff"><b>The trade-off:</b> exitus cuts impact cost; it does not protect you from the price falling while it waits, so the floor matters. If one sale of the whole position already costs no more than your per-slice loss limit, it will tell you to sell now.</p>
     <form id="planform" autocomplete="off">
       <label>Token mint<input name="mint" required spellcheck="false" placeholder="base58 mint address" maxlength="44"></label>
       <label>Position, USD<input name="amount_usd" type="number" min="50" max="250000" step="any" value="2000" required></label>
@@ -29,6 +30,7 @@
       <label>Loss limit per slice, %<input name="max_loss_pct" type="number" min="0.1" max="10" step="any" value="1"></label>
       <button type="submit">Start shadow run</button>
     </form>
+    <p class="small" id="hoursnote">Default deadline from the backtest: 72 h from $5,000 up, 24 h below. At $10k and $25k, 72 h beat 24 h (median gain +1.9% vs +1.3%, and +4.1% vs +2.8%; fewer losing cases; far more of the position sold). At $2k they tie, so 24 h. The $5,000 switch is a judgement: the backtest has no size between $2k and $10k. Change it freely.</p>
     <p class="small">Shadow only. Limits: $50 to $250,000, up to 72 h, 2 running plans per visitor, 8 on the page. A run ticks every 5 minutes against live CoinGecko and Jupiter data.</p>
     <div id="planout" aria-live="polite"></div>
   </section>

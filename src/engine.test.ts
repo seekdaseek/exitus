@@ -161,3 +161,73 @@ test('live mode refuses until it is wired', async () => {
   const d = await runTick({ cg: fakeCg(), store: s, now: () => NOW, quote }, p.id)
   assert.equal(d?.reason, 'live_not_enabled')
 })
+
+// ---- F1: oneshot_is_fine ----
+/** loses exactly `loss` against the $1 reference at every size except the reference itself (100 tokens at price 0.01) */
+const lossQuote = (loss: number) => async (_m: string, raw: bigint): Promise<Quote> => {
+  const usd = (Number(raw) / 1e6) * 0.01
+  return { inRaw: raw, outUsd: raw === 100_000_000n ? usd : usd * (1 - loss), impact: loss }
+}
+const withQuote = (s: Store, quote: (m: string, r: bigint) => Promise<Quote>, over: Record<string, unknown> = {}) =>
+  createPlan({ cg: fakeCg(), store: s, now: () => NOW, mintCheck: okMint, quote }, { mint: MINT, amountUsd: 5000, hours: 24, ...over } as never)
+
+test('F1: a one-shot sale within the per-slice limit is refused with oneshot_is_fine, both numbers, and no plan is created', async () => {
+  const s = new Store(':memory:')
+  await assert.rejects(
+    () => withQuote(s, lossQuote(0.004)),
+    (e: unknown) => {
+      assert.ok(e instanceof PlanError)
+      assert.equal(e.code, 'oneshot_is_fine')
+      assert.match(e.message, /^Sell now\./)
+      assert.match(e.message, /0\.40% loss against the \$1 reference/)
+      assert.match(e.message, /per-slice limit of 1\.00%/)
+      assert.match(e.message, /override_oneshot/)
+      assert.ok(Math.abs((e.details.oneShotLossVsRef as number) - 0.004) < 1e-9)
+      assert.ok(Math.abs((e.details.oneShotLossVsSpot as number) - 0.004) < 1e-9)
+      assert.equal(e.details.perSliceLimit, 0.01)
+      return true
+    },
+  )
+  assert.equal(s.plans().length, 0)
+})
+
+test('F1: just under the limit is refused, just over it starts', async () => {
+  const s = new Store(':memory:')
+  await assert.rejects(() => withQuote(s, lossQuote(0.009999)), (e: unknown) => e instanceof PlanError && e.code === 'oneshot_is_fine')
+  const p = await withQuote(s, lossQuote(0.010001))
+  assert.equal(p.oneshot_override, null)
+  assert.equal(JSON.parse(p.oneshot_json).lossVsRef > 0.01, true)
+})
+
+test('F1: the limit it compares with is the plan\'s own per-slice limit', async () => {
+  const s = new Store(':memory:')
+  await assert.rejects(() => withQuote(s, lossQuote(0.02), { maxImpact: 0.03 }), (e: unknown) => e instanceof PlanError && e.code === 'oneshot_is_fine')
+  assert.ok(await withQuote(s, lossQuote(0.02), { maxImpact: 0.01 }))
+})
+
+test('F1: an override starts the plan, stores the reason, and logs it; an override on a plan that needs no override stores nothing', async () => {
+  const s = new Store(':memory:')
+  const logged: string[] = []
+  const orig = console.log
+  console.log = (...a: unknown[]) => void logged.push(a.join(' '))
+  try {
+    const p = await withQuote(s, lossQuote(0.002), { overrideOneshot: 'visitor override' })
+    assert.equal(p.oneshot_override, 'visitor override')
+    assert.equal(p.status, 'active')
+    assert.ok(logged.some((l) => l.includes('plan override oneshot_is_fine') && l.includes('visitor override') && l.includes('0.20%')), logged.join('|'))
+    const q = await withQuote(s, lossQuote(0.2), { overrideOneshot: 'visitor override' })
+    assert.equal(q.oneshot_override, null, 'one-shot was NOT fine here, so nothing was overridden')
+  } finally {
+    console.log = orig
+  }
+})
+
+test('F1: a failing reference quote refuses with quote_failed, never silently starts', async () => {
+  const s = new Store(':memory:')
+  const failRef = async (m: string, raw: bigint): Promise<Quote> => {
+    if (raw === 100_000_000n) throw new Error('boom')
+    return lossQuote(0.5)(m, raw)
+  }
+  await assert.rejects(() => withQuote(s, failRef), (e: unknown) => e instanceof PlanError && e.code === 'quote_failed')
+  assert.equal(s.plans().length, 0)
+})

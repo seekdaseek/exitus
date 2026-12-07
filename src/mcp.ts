@@ -16,13 +16,14 @@ export const TOOLS = [
   {
     name: 'plan_exit',
     description:
-      'Plan a gradual exit of a Solana token position in SHADOW MODE: nothing is signed or sold. Every 5 minutes the run reads the token\'s real buy flow from CoinGecko and "sells" at most a share (default 10%) of the buys observed since the previous tick, at that tick\'s Jupiter quote, never past a realised-loss limit (default 1%) and never under a price floor. It refuses on stale or failed data and names the failed call; at the deadline it stops and reports the unsold remainder. Returns the run id, a cancel token (shown once) and the one-shot quote for comparison. Token-2022 mints with extensions other than metadata are refused.',
+      'Plan a gradual exit of a Solana token position in SHADOW MODE: nothing is signed or sold. Every 5 minutes the run reads the token\'s real buy flow from CoinGecko and "sells" at most a share (default 10%) of the buys observed since the previous tick, at that tick\'s Jupiter quote, never past a realised-loss limit (default 1%) and never under a price floor. It refuses on stale or failed data and names the failed call; at the deadline it stops and reports the unsold remainder. Returns the run id, a cancel token (shown once) and the one-shot quote for comparison. Token-2022 mints with extensions other than metadata are refused. TRADE-OFF: exitus cuts impact cost; it does not protect you from the price falling while it waits, so the floor matters. If one sale of the whole position already loses no more than the per-slice limit, it refuses with oneshot_is_fine and tells you to sell now (both loss numbers are in the answer); override_oneshot=true starts the run anyway and the override is logged.',
     inputSchema: {
       type: 'object',
       properties: {
         mint: { type: 'string', description: 'SPL token mint address (base58)' },
         amount_usd: { type: 'number', description: 'Position size in USD at the current price, 50 to 250000' },
-        hours: { type: 'number', description: 'Deadline in hours, 1 to 72 (default 24)' },
+        hours: { type: 'number', description: 'Deadline in hours, 1 to 72. Default 72 for positions of $5,000 or more, else 24: in the backtest 72 h beat 24 h at $10k and $25k and tied at $2k.' },
+        override_oneshot: { type: 'boolean', description: 'Start a shadow run even though one sale already quotes a loss within the per-slice limit (logged)' },
         floor_pct: { type: 'number', description: 'Never sell under this percent of the start price, 1 to 99 (default 70)' },
         participation: { type: 'number', description: 'Share of observed buy volume per tick, 0 < p <= 0.5 (default 0.1)' },
         max_loss: { type: 'number', description: 'Realised-loss limit per slice as a FRACTION: 0.01 = 1 percent (default 0.01, max 0.1)' },

@@ -20,7 +20,10 @@ const cg = {
     return { address: 'AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg', name: 'T / SOL', priceUsd: 0.01, liquidityUsd: 100_000, baseMint: MINT, dex: 'raydium' }
   },
 }
-const quote = async (_m: string, raw: bigint): Promise<Quote> => ({ inRaw: raw, outUsd: (Number(raw) / 1e6) * 0.01 * 0.99, impact: 0.01 })
+const quote = async (_m: string, raw: bigint): Promise<Quote> => {
+  const usd = (Number(raw) / 1e6) * 0.01
+  return { inRaw: raw, outUsd: usd * (1 - usd / 20000), impact: usd / 20000 } // a thin pool: $500 loses 2.5%
+}
 const mintCheck = async () => checkMint({ owner: TOKEN_PROGRAM, data: { parsed: { type: 'mint', info: { decimals: 6, freezeAuthority: null, mintAuthority: null } } } })
 
 const servers: http.Server[] = []
@@ -217,5 +220,45 @@ test('MCP over stdio bridges to the REST API', async () => {
   assert.equal(JSON.parse((await waitFor(5)).result.content[0].text).status, 'cancelled')
   assert.equal(lines.filter((l) => l.id === undefined || l.id === null).length, 0, 'the notification got no reply, stdout carries only replies')
   child.kill()
+  await t.close()
+})
+
+test('F1 over HTTP and MCP: a small position gets oneshot_is_fine (409) with both numbers; override_oneshot starts it and is logged on the run', async () => {
+  const t = await boot()
+  const small = { mint: MINT, amount_usd: 50 } // loses 0.25% in the test pool, under the 1% limit
+  const r = await post(t.base + '/api/plans', small)
+  assert.equal(r.status, 409)
+  const j = (await r.json()) as any
+  assert.equal(j.code, 'oneshot_is_fine')
+  assert.match(j.error, /^Sell now\./)
+  assert.ok(j.details.oneShotLossVsRef <= 0.01 && j.details.oneShotLossVsSpot <= 0.01)
+  assert.equal(t.store.plans().length, 0)
+  const o = await post(t.base + '/api/plans', { ...small, override_oneshot: true })
+  assert.equal(o.status, 201)
+  const made = (await o.json()) as any
+  assert.equal(made.oneshot_override, 'visitor override')
+  assert.match(made.trade_off, /does not protect you from the price falling/)
+  assert.match(made.hours_note, /24 h/)
+  const v = (await (await fetch(t.base + `/api/runs/${made.id}`)).json()) as any
+  assert.equal(v.plan.oneshotOverride, 'visitor override')
+  // MCP: the refusal is a tool error that names the code and the numbers
+  const rpc = async (a: Record<string, unknown>) => ((await (await post(t.base + '/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'plan_exit', arguments: a } })).json()) as any).result
+  const refused = await rpc({ mint: MINT, amount_usd: 50 })
+  assert.equal(refused.isError, true)
+  assert.match(refused.content[0].text, /oneshot_is_fine: Sell now\..*% loss against the \$1 reference/s)
+  assert.equal((await rpc({ mint: MINT, amount_usd: 50, override_oneshot: true })).isError, false)
+  await t.close()
+})
+
+test('F4: the default deadline is 72 h from $5,000 up and 24 h below, and says so', async () => {
+  const t = await boot()
+  const big = (await (await post(t.base + '/api/plans', { mint: MINT, amount_usd: 10_000 }, { 'cf-connecting-ip': '5.5.5.5' })).json()) as any
+  assert.equal(t.store.plan(big.id)!.deadline_ms - t.store.plan(big.id)!.start_ms, 72 * 3_600_000)
+  assert.match(big.hours_note, /72 h/)
+  const mid = (await (await post(t.base + '/api/plans', { mint: MINT, amount_usd: 1000 }, { 'cf-connecting-ip': '5.5.5.5' })).json()) as any
+  assert.equal(t.store.plan(mid.id)!.deadline_ms - t.store.plan(mid.id)!.start_ms, 24 * 3_600_000)
+  const explicit = (await (await post(t.base + '/api/plans', { mint: MINT, amount_usd: 10_000, hours: 6 }, { 'cf-connecting-ip': '6.6.6.6' })).json()) as any
+  assert.equal(t.store.plan(explicit.id)!.deadline_ms - t.store.plan(explicit.id)!.start_ms, 6 * 3_600_000)
+  assert.equal(explicit.hours_note, undefined)
   await t.close()
 })

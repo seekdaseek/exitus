@@ -102,6 +102,7 @@ export function planSummary(p: PlanRow) {
     amountTokens: rawToTokens(BigInt(p.amount_raw), p.decimals),
     remainingTokens: rawToTokens(BigInt(p.remaining_raw), p.decimals),
     userPlan: p.wave === 0,
+    oneshotOverride: p.oneshot_override,
   }
 }
 

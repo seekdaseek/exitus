@@ -1,0 +1,36 @@
+# AUDIT exitus, Dec 7 2026 ~14:30 UTC (Claude, review chat)
+
+## PASS
+- Fresh clone of f86b0e9, npm test: 46 tests, 43 pass, 0 fail, 3 localnet skipped.
+- Last 3 commits authored seekdaseek with the noreply address, no trailers.
+- Live: page serves with the shadow banner; /api/runs lists 9 runs; rule-1 runs 1-4 are cancelled and flagged invalid; rule-2 runs 5-8 are active; visitor run 9 is cancelled. No NaN or null fields.
+- Backtest summary served; it is labelled MODEL, NOT FILLS; losing cases are published; the flattering remainder-at-spot valuation was replaced before publishing.
+
+## FAIL (fix before the video)
+F1 Product: slicing does not pay for small positions. In the backtest, $2k has a median total gain of +0.1% (24h) and +0.14% (72h), and 45% of cases are worse. The agent must say so: at plan creation, if the one-shot Jupiter quote loses no more than the per-slice loss limit, it refuses to start with reason oneshot_is_fine and tells the user to sell now, quoting both numbers. A user override is allowed and logged.
+F2 Product: the losses are price drift while holding, not execution. The page and README must state the trade-off in one plain sentence near the plan form: exitus cuts impact cost; it does not protect you from the price falling while it waits, so the floor matters. The backtest must report results with the floor active (FLOOR_PCT 0.7 is in the params; confirm the floor was applied in the simulation, and if not, rerun with it).
+F3 Product: the median sold share at $25k over 24h is 26%, so most of the position is valued as dumped at the deadline. Show sold share next to every gain figure, so nobody reads +2.8% as "sold $25k 2.8% better".
+F4 Defaults: pick the default horizon from the backtest (24h vs 72h, per size band) and say which one and why on the page.
+F5 Wording: the headline says the tool sells. Put "shadow mode" in the headline line itself, not only in the banner.
+F6 Backtest assumption: BUY_SHARE 0.5 is a guess. Measure the real buy share from the token-level trades the shadow runs already collect (QBTC, QST, STONK) and report it next to the assumption. Do not rerun the backtest on it unless the measured share is far from 0.5.
+
+## PENDING
+- Repo scrub of third-party addresses in LOG.md and gates/ before Dec 15, then public.
+- Live mainnet execution: not built, shadow only, already in the not-proven list.
+- Video: show Claude (MCP client) planning a shadow exit in plain words, then the per-tick reasons, then the oneshot_is_fine refusal on a small position. Video last, after F1-F6 are fixed.
+
+## FIXES (Dec 7 2026)
+
+**F1 fixed.** `src/plan.ts`: at plan creation exitus takes the one-shot Jupiter quote of the whole position and a $1 reference quote, computes the loss with the engine's own definition (1 - out / (tokens x reference price)) and, if it is no more than the plan's per-slice limit, refuses with `oneshot_is_fine` ("Sell now ..."), showing the loss vs the $1 reference, the loss vs CoinGecko spot and the limit. REST returns HTTP 409 with these numbers in `details`; MCP returns the code and message; the page shows both numbers and a button "Start the shadow run anyway (logged as an override)". Override: `override_oneshot: true` is stored in `plans.oneshot_override` and written to the log (`plan override oneshot_is_fine: ... reason: ...`); a failed reference quote refuses with `quote_failed` instead of guessing. Operator waves pass `operator wave` as the override reason. Evidence: 5 new engine tests (refusal with numbers and no plan row created; 0.009999 loss refused and 0.010001 starts; uses the plan's own limit; override stored and logged, none stored when not needed; failing reference quote) and 1 API test (HTTP 409 with both numbers, override logged, MCP refusal text), plus 1 F4 default-hours test. `npm test`: 50 pass, 0 fail, 3 localnet skipped. Live check: see the live verification line at the end of this section.
+
+**F2 fixed.** The sentence "exitus cuts impact cost; it does not protect you from the price falling while it waits, so the floor matters." is on the page under the plan form heading, in the README status line and in the `plan_exit` MCP description. Floor check: `FLOOR_PCT` (default 0.7) is applied in the headline run. Same 20 pools, same data, 18,036 common `stack` cases, run with FLOOR_PCT=0.7 and with no floor: the floor skipped at least one selling hour in 1,049 cases (5.8%), none without it; sold share differs in 869 cases. Median gain, floor vs no floor: 24 h $2k 0.26 vs 0.25; 24 h $10k 2.12 vs 2.17 (sold 74% vs 77%); 24 h $25k 3.52 vs 3.59 (29% vs 31%); 72 h $2k 0.31 vs 0.27; 72 h $10k 2.93 vs 2.94; 72 h $25k 5.69 vs 5.75 (81% vs 92%); share of worse cases within 1 point. The floor was applied, so the published backtest (21 pools, 39,828 cases) was NOT rerun. Caveat now written in BACKTEST.md: in the model the floor only stops selling and the unsold remainder is still valued as dumped at the deadline, so it barely changes the numbers and does not rescue falling-price cases. `backtest.mjs` now counts `floorHours` per case.
+
+**F3 fixed.** Every gain on the page and in BACKTEST.md has the share sold beside it ("+2.8% (26% sold)"). New columns: share of cases that sold 90% or more, and median gain on those vs on the rest; p10, p90 and worst case carry their sold share. Computed from the published `cases.csv` (`backtest/extras.py`, no re-simulation). Stack mode, cases that sold 90%+ / median gain on them / on the rest: 24 h $2k 67% / +0.3% / +0.0%; $10k 45% / +1.8% / +0.5%; $25k 32% / +4.9% / +1.3%; 72 h $2k 75% / +0.3% / -0.1%; $10k 62% / +2.7% / +0.1%; $25k 47% / +6.2% / +2.1%. Median sold share at $25k / 24 h is 26%.
+
+**F4 fixed.** Default horizon: 72 h from $5,000 up, 24 h below (`defaultHours` in `src/api.ts`, test added; the page switches the field when the amount changes; the MCP schema states it). Basis (stack medians, 24 h to 72 h): $2k +0.1% to +0.1%, losing cases 45% to 45% (tie, so 24 h); $10k +1.3% to +1.9%, losing 35% to 33%, sold 65% to 100%; $25k +2.8% to +4.1%, losing 29% to 25%, sold 26% to 76%. Cost of 72 h: p10 at $10k -5.9% vs -5.3%, three days of price exposure. The $5,000 switch is a judgement (no backtest size between $2k and $10k); the page says so.
+
+**F5 fixed.** The headline line itself reads "exitus shadow mode: nothing is sold" (h1 and page title), and the intro paragraph starts "Shadow mode: it plans and simulates, it does not sell or sign anything."
+
+**F6 measured, no rerun.** Buy share of volume from the CoinGecko token-level trades the rule-2 wave-1 shadow runs recorded (20 ticks each, about 100 minutes per token): QBTC 0.489 by USD (0.593 by count); QST 0.703 (0.273 by count; buys $5,488 vs sells $2,315); STONK 0.535 (0.510). Volume-weighted over the three: 0.534; per-tick medians 0.46 / 0.51 / 0.50. That is close to the 0.5 assumption overall; QST is an outlier on small volume and the sample is three tokens and about 100 minutes, so 0.5 stays unverified beyond that. Reported in BACKTEST.md next to the assumption; backtest not rerun.
+
+Wave-1 runs 5 to 8 were checked after the interruption and were still ticking (21 ticks each, status active, waves 2 and 3 still scheduled) before the redeploy.

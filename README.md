@@ -2,7 +2,7 @@
 
 Sells a long-tail Solana token position without crashing the pool. Every 5 minutes it reads the token's real buy flow from CoinGecko and sells at most a share (default 10%) of the buys observed since the previous tick, never past a realised-loss limit (default 1%), never under a price floor. It refuses on stale or failed data and names the failed call. At the deadline it stops and reports what is unsold; it never dumps.
 
-**Status: shadow mode only.** Nothing is signed, nothing is sold, no transaction has ever been sent by this code. Each slice is "filled" at that tick's Jupiter quote. Live execution is not wired (`live_not_enabled`). See [what is not proven](#what-is-not-proven).
+**Status: shadow mode only.** exitus cuts impact cost; it does not protect you from the price falling while it waits, so the floor matters. Nothing is signed, nothing is sold, no transaction has ever been sent by this code. Each slice is "filled" at that tick's Jupiter quote. Live execution is not wired (`live_not_enabled`). See [what is not proven](#what-is-not-proven).
 
 Live: <https://exitus.ochinimus.app> (page, track record, plan form) · MCP: `https://exitus.ochinimus.app/mcp` · Data by [CoinGecko](https://www.coingecko.com/).
 
@@ -32,7 +32,7 @@ Needs Node 22.13+ (built-in `node:sqlite`), a CoinGecko Analyst API key. No runt
 ```bash
 git clone <this repo> exitus && cd exitus
 npm ci
-npm test            # 43 tests; 3 localnet tests are skipped without LOCALNET_RPC
+npm test            # 50 tests; 3 localnet tests are skipped without LOCALNET_RPC
 npm run build
 printf 'COINGECKO_API_KEY=%s\nPORT=3048\nEXITUS_DB=./exitus.db\n' "$(cat /path/to/key-file)" > .env   # keep it out of git
 ```
@@ -65,7 +65,7 @@ Deploy (maintainer): `ops/deploy.sh start` uploads `dist/` and `public/` with sh
 | | |
 |---|---|
 | `GET /api/health` `/api/runs` `/api/track` `/api/runs/:id?limit=&offset=` | read; run view has per-tick `soldUsd`, `allowedUsd`, `observedBuyUsd`, `lossVsRef`, `lossVsSpot`, `jupiterImpact`, reason |
-| `POST /api/plans` | shadow plan. `mint`, `amount_usd` (50 to 250000), `hours` (1 to 72), `floor_pct`, `participation` (0 to 0.5), `max_loss` (fraction, to 0.1). Returns a cancel token once. 2 running plans per visitor, 8 on the page, 4 creations per hour per visitor |
+| `POST /api/plans` | shadow plan. `mint`, `amount_usd` (50 to 250000), `hours` (1 to 72; default 72 from $5,000 up, else 24, from the backtest), `override_oneshot` (boolean), `floor_pct`, `participation` (0 to 0.5), `max_loss` (fraction, to 0.1). Returns a cancel token once. 2 running plans per visitor, 8 on the page, 4 creations per hour per visitor |
 | `POST /api/runs/:id/cancel` | needs the cancel token. Wave runs have none |
 
 ## The rule (sizing rule v2)
@@ -90,7 +90,7 @@ A refusal is a tick row with a reason; nothing is skipped silently.
 
 `data_unavailable:coingecko_price` · `data_unavailable:coingecko_trades` · `data_unavailable:jupiter_quote:<detail>` (the failed call is named) · `stale_data:coingecko_price|coingecko_trades` (older than 2 ticks) · `bad_price` · `below_floor` · `quote_below_floor` · `quote_far_from_price` (quote under half of spot) · `bad_trade_rows` (over 20% of rows rejected: NaN, negative, future, anomalous, unknown kind) · `no_buy_volume` · `slice_below_minimum` · `impact_over_limit` (no slice size passes the loss limit) · `impact_limits_slice_below_minimum` · `bad_reference_quote` · `reference_quote_unavailable` · `bad_quote` · `slice_rounds_to_zero` · `not_started` · `live_not_enabled` · stops: `deadline_reached`, `complete`.
 
-At plan time: `bad_mint`, `bad_amount`, `bad_deadline`, `bad_participation`, `bad_impact`, `bad_floor`, `mint_not_found`, `not_a_token_mint`, `decimals_mismatch`, `quote_failed`, and **`unsupported_mint_extension:<name>`**: Token-2022 mints are accepted only with the extensions `metadataPointer`, `tokenMetadata`, `groupPointer`, `tokenGroup`, `groupMemberPointer`, `tokenGroupMember` (the pump.fun shape). Anything else (transfer hook, transfer fee, permanent delegate, non-transferable, pausable, confidential transfer, interest bearing, scaled UI amount, default account state, mint close authority, ...) is refused by name.
+At plan time: `bad_mint`, `bad_amount`, `bad_deadline`, `bad_participation`, `bad_impact`, `bad_floor`, `mint_not_found`, `not_a_token_mint`, `decimals_mismatch`, `quote_failed`, **`oneshot_is_fine`** (HTTP 409), and **`unsupported_mint_extension:<name>`**: Token-2022 mints are accepted only with the extensions `metadataPointer`, `tokenMetadata`, `groupPointer`, `tokenGroup`, `groupMemberPointer`, `tokenGroupMember` (the pump.fun shape). Anything else (transfer hook, transfer fee, permanent delegate, non-transferable, pausable, confidential transfer, interest bearing, scaled UI amount, default account state, mint close authority, ...) is refused by name.
 
 ## Evidence
 
@@ -118,3 +118,11 @@ At plan time: `bad_mint`, `bad_amount`, `bad_deadline`, `bad_participation`, `ba
 ## Layout
 
 `src/sizing.ts` the rule · `src/flow.ts` buy flow · `src/tick.ts` one tick · `src/runner.ts` loop and waves · `src/plan.ts` plan creation · `src/mint.ts` mint checks · `src/cg.ts`, `src/jup.ts` data · `src/store.ts` SQLite · `src/views.ts` the numbers shown · `src/api.ts` HTTP · `src/mcp.ts`, `src/mcp-stdio.ts` MCP · `public/` the page · `backtest/` the model · `src/chain/` execution layer (not used in shadow) · `gates/` the Step 1 evidence · `ops/` deploy.
+
+## Sell now, or use exitus? (`oneshot_is_fine`)
+
+At plan creation exitus quotes one sale of the whole position on Jupiter and a $1 reference quote, and computes the loss the same way the engine does (1 - out / (tokens x reference price)). If that loss is no more than the per-slice loss limit, slicing cannot help, and the plan is refused with `oneshot_is_fine` and an instruction to sell now. The answer shows both numbers (loss vs the $1 reference and vs CoinGecko spot) and the limit. `override_oneshot: true` (REST, MCP, and a button on the page) starts the shadow run anyway; the override is stored on the plan and logged. Operator waves are logged as `operator wave` overrides.
+
+## Backtest notes after the audit
+
+Gains are shown with the share of the position sold beside them. The 70% floor was checked as applied (no rerun). The 0.5 buy-share assumption was measured on the shadow runs: about 0.53, on a small sample. See `docs/backtest/BACKTEST.md`.

@@ -25,7 +25,12 @@ const lossCls = (f) => (f === null || f === undefined ? '' : f > 0.02 ? 'neg' : 
 async function api(path, opts) {
   const r = await fetch(path, opts)
   const j = await r.json().catch(() => ({}))
-  if (!r.ok) throw new Error((j.code ? j.code + ': ' : '') + (j.error || r.status))
+  if (!r.ok) {
+    const e = new Error((j.code ? j.code + ': ' : '') + (j.error || r.status))
+    e.code = j.code
+    e.details = j.details
+    throw e
+  }
   return j
 }
 
@@ -138,19 +143,25 @@ function route() {
   if (m) { loadRun(Number(m[1])); $('#run').scrollIntoView() } else $('#run').hidden = true
 }
 
-$('#planform').addEventListener('submit', async (ev) => {
-  ev.preventDefault()
-  const f = new FormData(ev.target)
+// F4: the default deadline follows the size (backtest: 72 h from $10k up, a tie at $2k); a manual edit of the field wins
+let hoursTouched = false
+$('#planform').elements.hours.addEventListener('input', () => { hoursTouched = true })
+$('#planform').elements.amount_usd.addEventListener('input', (ev) => {
+  const usdIn = Number(ev.target.value)
+  if (!hoursTouched && Number.isFinite(usdIn) && usdIn > 0) $('#planform').elements.hours.value = usdIn >= 5000 ? 72 : 24
+})
+
+async function submitPlan(override) {
+  const form = $('#planform')
+  const f = new FormData(form)
   const box = $('#planout')
-  const btn = ev.target.querySelector('button')
+  const btn = form.querySelector('button')
   btn.disabled = true
-  box.replaceChildren(h('div', { class: 'out' }, 'creating (checks the mint, reads CoinGecko, takes a Jupiter quote)...'))
+  box.replaceChildren(h('div', { class: 'out' }, 'creating (checks the mint, reads CoinGecko, takes Jupiter quotes)...'))
   try {
-    const o = await api('/api/plans', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ mint: String(f.get('mint')).trim(), amount_usd: Number(f.get('amount_usd')), hours: Number(f.get('hours')), floor_pct: Number(f.get('floor_pct')), participation: Number(f.get('participation_pct')) / 100, max_loss: Number(f.get('max_loss_pct')) / 100 }),
-    })
+    const body = { mint: String(f.get('mint')).trim(), amount_usd: Number(f.get('amount_usd')), hours: Number(f.get('hours')), floor_pct: Number(f.get('floor_pct')), participation: Number(f.get('participation_pct')) / 100, max_loss: Number(f.get('max_loss_pct')) / 100 }
+    if (override) body.override_oneshot = true
+    const o = await api('/api/plans', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
     window.__cancel = window.__cancel || {}
     window.__cancel[o.id] = o.cancel_token
     box.replaceChildren(h('div', { class: 'out' },
@@ -162,23 +173,41 @@ $('#planform').addEventListener('submit', async (ev) => {
     location.hash = '#run-' + o.id
     loadTrack()
   } catch (e) {
-    box.replaceChildren(h('div', { class: 'out err' }, 'Refused: ' + e.message))
+    if (e.code === 'oneshot_is_fine' && e.details) {
+      const d = e.details
+      const again = h('button', { type: 'button' }, 'Start the shadow run anyway (logged as an override)')
+      again.addEventListener('click', () => submitPlan(true))
+      box.replaceChildren(h('div', { class: 'out err' },
+        h('p', {}, h('b', {}, 'Sell now. Slicing would not help here.')),
+        h('p', {}, 'One sale of the whole position (', n(usd(d.positionSpotUsd), 'cg'), ' of spot) quotes ', n(usd(d.oneShotQuotedOutUsd), 'jup'), ': a loss of ', n(pct(d.oneShotLossVsRef), 'jup'), ' against the $1 Jupiter reference and ', n(pct(d.oneShotLossVsSpot), 'both'), ' against CoinGecko spot. Your per-slice limit is ', pct(d.perSliceLimit, 2), '. A loss that small cannot be cut further, and waiting only adds the risk of the price falling.'),
+        h('p', { class: 'small' }, 'You can still start a shadow run (nothing is sold either way); the override is recorded on the run.'),
+        again))
+    } else box.replaceChildren(h('div', { class: 'out err' }, 'Refused: ' + e.message))
   }
   btn.disabled = false
-})
+}
+$('#planform').addEventListener('submit', (ev) => { ev.preventDefault(); submitPlan(false) })
 
 async function loadBacktest() {
   const box = $('#btbody')
   try {
     const s = await api('/backtest/summary.json')
     const rows = h('tbody')
+    const pc = (x, d = 1) => (x === null || x === undefined ? 'n/a' : (x > 0 ? '+' : '') + x.toFixed(d) + '%')
     for (const g of s.groups.filter((g) => g.mode === 'stack')) {
       rows.append(h('tr', {}, h('td', { class: 'l' }, '$' + g.sizeUsd.toLocaleString('en-US')), td(g.hours + ' h'), td(g.cases.toLocaleString('en-US')),
-        td(h('span', { class: 'neg' }, g.pctWorse.toFixed(0) + '%')), td(g.medianTotalGainPct.toFixed(1) + '%'), td(g.p10TotalGainPct.toFixed(1) + '%'), td(g.p90TotalGainPct.toFixed(1) + '%'), td(g.medianExecGainPct.toFixed(1) + '%'), td(g.medianSoldSharePct.toFixed(0) + '%'), td(g.worstTotalGainPct.toFixed(0) + '%')))
+        td(h('span', { class: 'neg' }, g.pctWorse.toFixed(0) + '%')),
+        td(pc(g.medianTotalGainPct) + ' (' + g.medianSoldSharePct.toFixed(0) + '% sold)'),
+        td(g.pctCasesSold90.toFixed(0) + '%'),
+        td(pc(g.medianGainSold90Pct) + ' / ' + pc(g.medianGainUnder90Pct)),
+        td(pc(g.p10TotalGainPct) + ' (' + g.soldShareAtP10Pct.toFixed(0) + '% sold)'),
+        td(pc(g.p90TotalGainPct) + ' (' + g.soldShareAtP90Pct.toFixed(0) + '% sold)'),
+        td(pc(g.medianExecGainPct)),
+        td(g.worstTotalGainPct.toFixed(0) + '% (' + g.soldShareWorstPct.toFixed(0) + '% sold)')))
     }
     box.replaceChildren(
-      h('p', { class: 'small' }, 'A MODEL, NOT FILLS. ' + s.pools + ' long-tail Solana pools, ' + s.cases.toLocaleString('en-US') + ' overlapping cases (not independent). One-shot sale vs exitus, from CoinGecko hourly OHLCV and pool liquidity ', src('cg'), '. Constant-product pool, today\'s liquidity held constant, buys assumed to be half of volume, the unsold remainder priced as if dumped at the deadline (exitus itself never dumps). Gain = exitus minus one-shot, as % of the position.'),
-      h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['Size', 'Horizon', 'Cases', 'Exitus worse than one-shot', 'Median gain', 'p10', 'p90', 'Median execution-only gain', 'Median share sold', 'Worst case'].map(th))), rows)),
+      h('p', { class: 'small' }, 'A MODEL, NOT FILLS. ' + s.pools + ' long-tail Solana pools, ' + s.cases.toLocaleString('en-US') + ' overlapping cases (not independent). One-shot sale vs exitus, from CoinGecko hourly OHLCV and pool liquidity ', src('cg'), '. Constant-product pool, today\'s liquidity held constant, buys assumed to be half of volume, the unsold remainder priced as if dumped at the deadline (exitus itself never dumps). Gain = exitus minus one-shot, as % of the position. Read every gain with the share sold beside it: a gain on a run that sold 26% of the position is not a gain on selling the position; the unsold part is valued at the deadline price. The two columns on the right of the median split the cases by whether exitus actually sold 90% or more.'),
+      h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['Size', 'Horizon', 'Cases', 'Exitus worse than one-shot', 'Median gain (share sold)', 'Cases that sold 90%+', 'Median gain: sold 90%+ / sold less', 'p10 (share sold)', 'p90 (share sold)', 'Median execution-only gain', 'Worst case (share sold)'].map(th))), rows)),
       h('p', { class: 'small' }, 'exitus loses to one-shot in a quarter to nearly half of the cases, mostly because the token fell while it waited (drift), not because slicing cost more. Every case is published, losers included: ',
         h('a', { href: '/backtest/losing-cases.csv.gz' }, 'losing-cases.csv.gz'), ', ', h('a', { href: '/backtest/cases.csv.gz' }, 'cases.csv.gz'), ', ', h('a', { href: '/backtest/summary.json' }, 'summary.json'), ', ', h('a', { href: '/backtest/pools.json' }, 'pools.json'), ', ', h('a', { href: '/backtest/BACKTEST.md' }, 'method and caveats'), '.'),
     )

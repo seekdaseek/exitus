@@ -32,6 +32,8 @@ export interface PlanRow {
   invalid_reason: string | null
   /** sha256 of the cancel token of a plan made through the public form or MCP; null for wave runs (only the operator cancels those) */
   owner_hash: string | null
+  /** set when the plan was started although a one-shot sale was already within the loss limit (F1): the stated reason */
+  oneshot_override: string | null
 }
 
 export interface TickRow {
@@ -78,6 +80,7 @@ export class Store {
     if (!cols.some((c) => c.name === 'wave')) this.db.exec('ALTER TABLE plans ADD COLUMN wave INTEGER NOT NULL DEFAULT 1')
     // plans that exist before this column ran under rule 1
     if (!cols.some((c) => c.name === 'rule')) this.db.exec('ALTER TABLE plans ADD COLUMN rule INTEGER NOT NULL DEFAULT 1')
+    if (!cols.some((c) => c.name === 'oneshot_override')) this.db.exec('ALTER TABLE plans ADD COLUMN oneshot_override TEXT')
     if (!cols.some((c) => c.name === 'owner_hash')) this.db.exec('ALTER TABLE plans ADD COLUMN owner_hash TEXT')
     if (!cols.some((c) => c.name === 'invalid_reason')) this.db.exec('ALTER TABLE plans ADD COLUMN invalid_reason TEXT')
     const tcols = this.db.prepare('PRAGMA table_info(ticks)').all() as Array<{ name: string }>

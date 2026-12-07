@@ -26,7 +26,7 @@ const SIZES = [2000, 10000, 25000]
 const HORIZONS = [24, 72]
 const PARTICIPATION = 0.1
 const BUY_SHARE = 0.5 // OHLCV has total volume only; buys are assumed to be half of it
-const FLOOR_PCT = 0.7 // stop selling when the hour's price is under 70% of the start price
+const FLOOR_PCT = Number(process.env.FLOOR_PCT ?? 0.7) // stop selling when the hour's price is under 70% of the start price (FLOOR_PCT=0 turns the floor off, for the floor check only)
 const STEP_H = 6 // a new start window every 6 hours
 const TICKS_PER_HOUR = 12
 const MIN_CANDLES = 240 // 10 days of hourly span, at least half of it with real candles, else the pool is not used
@@ -85,11 +85,12 @@ function exitus(c, i0, T, S, L, mode, drift) {
   let tokens = S / p0
   let out = 0
   let soldTokens = 0
+  let floorHours = 0
   for (let h = 0; h < T; h++) {
     const k = c[i0 + h]
     const price = drift ? typ(k) : p0
     if (tokens <= 0) break
-    if (price < FLOOR_PCT * p0) continue
+    if (price < FLOOR_PCT * p0) { floorHours++; continue }
     const allowedUsd = PARTICIPATION * BUY_SHARE * k[5]
     const wantTokens = Math.min(tokens, allowedUsd / price)
     if (!(wantTokens > 0)) continue
@@ -102,7 +103,7 @@ function exitus(c, i0, T, S, L, mode, drift) {
     soldTokens += wantTokens
   }
   const endPrice = drift ? c[i0 + T - 1][4] : p0
-  return { soldProceeds: out, unsoldTokens: tokens, unsoldMark: tokens * endPrice, unsoldDump: proceeds(tokens * endPrice, L), soldShare: soldTokens / (S / p0) }
+  return { soldProceeds: out, unsoldTokens: tokens, unsoldMark: tokens * endPrice, unsoldDump: proceeds(tokens * endPrice, L), soldShare: soldTokens / (S / p0), floorHours }
 }
 
 const rows = []
@@ -121,7 +122,7 @@ for (const P of pools) {
           const totalNoDrift = nd.soldProceeds + nd.unsoldDump
           rows.push({
             pool: P.name, base: P.base, liq: Math.round(P.liq), sizeUsd: S, hours: T, startTs: c[i0][0], mode,
-            oneShotOut: oneShot, exitusSold: d.soldProceeds, exitusUnsoldMark: d.unsoldMark, exitusUnsoldDump: d.unsoldDump, exitusTotal: total, exitusMarkedTotal: d.soldProceeds + d.unsoldMark, soldShare: d.soldShare,
+            oneShotOut: oneShot, exitusSold: d.soldProceeds, exitusUnsoldMark: d.unsoldMark, exitusUnsoldDump: d.unsoldDump, exitusTotal: total, exitusMarkedTotal: d.soldProceeds + d.unsoldMark, soldShare: d.soldShare, floorHours: d.floorHours,
             priceMovePct: (c[i0 + T - 1][4] / c[i0][1] - 1) * 100,
             // execution only (price held at the start price): what slicing buys against the pool's depth
             execGainUsd: totalNoDrift - oneShot,

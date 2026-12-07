@@ -32,7 +32,15 @@
    "meanTotalGainPct": 4.353107069598107,
    "medianExecGainPct": 0.4687119776700342,
    "medianSoldSharePct": 100,
-   "worstTotalGainPct": -44.4740581855114
+   "worstTotalGainPct": -44.4740581855114,
+   "pctCasesSold90": 66.82339112547751,
+   "medianGainSold90Pct": 0.29164999999999996,
+   "medianGainUnder90Pct": 0.0,
+   "pctWorseSold90": 44.28320140721196,
+   "pctWorseUnder90": 47.65279007971656,
+   "soldShareAtP10Pct": 100.0,
+   "soldShareAtP90Pct": 100.0,
+   "soldShareWorstPct": 5.64
   },
   {
    "mode": "stack",
@@ -46,7 +54,15 @@
    "meanTotalGainPct": 7.908007751905639,
    "medianExecGainPct": 1.7693849155454153,
    "medianSoldSharePct": 64.81627015173382,
-   "worstTotalGainPct": -41.11870951249736
+   "worstTotalGainPct": -41.11870951249736,
+   "pctCasesSold90": 44.9603291213635,
+   "medianGainSold90Pct": 1.8183500000000001,
+   "medianGainUnder90Pct": 0.5243,
+   "pctWorseSold90": 28.823529411764707,
+   "pctWorseUnder90": 40.5232247730913,
+   "soldShareAtP10Pct": 22.605,
+   "soldShareAtP90Pct": 71.315,
+   "soldShareWorstPct": 13.209999999999999
   },
   {
    "mode": "stack",
@@ -60,7 +76,15 @@
    "meanTotalGainPct": 8.952750867082937,
    "medianExecGainPct": 3.3046914642824414,
    "medianSoldSharePct": 25.926508060693525,
-   "worstTotalGainPct": -33.54039398794948
+   "worstTotalGainPct": -33.54039398794948,
+   "pctCasesSold90": 31.766088745224803,
+   "medianGainSold90Pct": 4.9157,
+   "medianGainUnder90Pct": 1.303,
+   "pctWorseSold90": 14.153561517113783,
+   "pctWorseUnder90": 35.31438415159345,
+   "soldShareAtP10Pct": 5.8,
+   "soldShareAtP90Pct": 71.13000000000001,
+   "soldShareWorstPct": 5.28
   },
   {
    "mode": "stack",
@@ -74,7 +98,15 @@
    "meanTotalGainPct": 7.948646508076356,
    "medianExecGainPct": 0.9262298251639777,
    "medianSoldSharePct": 100,
-   "worstTotalGainPct": -50.924108123299035
+   "worstTotalGainPct": -50.924108123299035,
+   "pctCasesSold90": 75.48686244204019,
+   "medianGainSold90Pct": 0.3408,
+   "medianGainUnder90Pct": -0.1164,
+   "pctWorseSold90": 43.52989352989353,
+   "pctWorseUnder90": 50.56746532156368,
+   "soldShareAtP10Pct": 100.0,
+   "soldShareAtP90Pct": 100.0,
+   "soldShareWorstPct": 11.799999999999999
   },
   {
    "mode": "stack",
@@ -88,7 +120,15 @@
    "meanTotalGainPct": 14.285094316382107,
    "medianExecGainPct": 2.7354461779500343,
    "medianSoldSharePct": 99.99999999999999,
-   "worstTotalGainPct": -38.39414608634749
+   "worstTotalGainPct": -38.39414608634749,
+   "pctCasesSold90": 62.287480680061826,
+   "medianGainSold90Pct": 2.7312,
+   "medianGainUnder90Pct": 0.0811,
+   "pctWorseSold90": 27.344913151364764,
+   "pctWorseUnder90": 42.540983606557376,
+   "soldShareAtP10Pct": 71.89,
+   "soldShareAtP90Pct": 100.0,
+   "soldShareWorstPct": 10.54
   },
   {
    "mode": "stack",
@@ -102,7 +142,15 @@
    "meanTotalGainPct": 16.524387621258704,
    "medianExecGainPct": 4.749283133881472,
    "medianSoldSharePct": 75.67020696771273,
-   "worstTotalGainPct": -27.04722445729775
+   "worstTotalGainPct": -27.04722445729775,
+   "pctCasesSold90": 46.80061823802164,
+   "medianGainSold90Pct": 6.21585,
+   "medianGainUnder90Pct": 2.0842,
+   "pctWorseSold90": 14.597093791281374,
+   "pctWorseUnder90": 33.87565368971528,
+   "soldShareAtP10Pct": 9.155,
+   "soldShareAtP90Pct": 99.065,
+   "soldShareWorstPct": 37.61
   },
   {
    "mode": "recover",
@@ -116,7 +164,15 @@
    "meanTotalGainPct": 5.1607031397872705,
    "medianExecGainPct": 0.8803253059181884,
    "medianSoldSharePct": 100,
-   "worstTotalGainPct": -44.469154337061426
+   "worstTotalGainPct": -44.469154337061426,
+   "pctCasesSold90": 66.82339112547751,
+   "medianGainSold90Pct": 0.67035,
+   "medianGainUnder90Pct": 0.0,
+   "pctWorseSold90": 36.45558487247142,
+   "pctWorseUnder90": 47.38706820194863,
+   "soldShareAtP10Pct": 78.905,
+   "soldShareAtP90Pct": 100.0,
+   "soldShareWorstPct": 5.64
   },
   {
    "mode": "recover",
@@ -130,7 +186,15 @@
    "meanTotalGainPct": 9.561509017572584,
    "medianExecGainPct": 2.091692021644321,
    "medianSoldSharePct": 64.81627015173382,
-   "worstTotalGainPct": -41.08729644426818
+   "worstTotalGainPct": -41.08729644426818,
+   "pctCasesSold90": 44.9603291213635,
+   "medianGainSold90Pct": 2.83085,
+   "medianGainUnder90Pct": 0.6196,
+   "pctWorseSold90": 22.026143790849673,
+   "pctWorseUnder90": 39.8825413774693,
+   "soldShareAtP10Pct": 17.915,
+   "soldShareAtP90Pct": 78.44500000000001,
+   "soldShareWorstPct": 13.209999999999999
   },
   {
    "mode": "recover",
@@ -144,7 +208,15 @@
    "meanTotalGainPct": 10.620562133345556,
    "medianExecGainPct": 3.8867840462863095,
    "medianSoldSharePct": 25.926508060693525,
-   "worstTotalGainPct": -33.527828760657805
+   "worstTotalGainPct": -33.527828760657805,
+   "pctCasesSold90": 31.766088745224803,
+   "medianGainSold90Pct": 6.3286,
+   "medianGainUnder90Pct": 1.41475,
+   "pctWorseSold90": 10.638297872340425,
+   "pctWorseUnder90": 34.92678725236865,
+   "soldShareAtP10Pct": 4.03,
+   "soldShareAtP90Pct": 78.16000000000001,
+   "soldShareWorstPct": 5.28
   },
   {
    "mode": "recover",
@@ -158,7 +230,15 @@
    "meanTotalGainPct": 8.993283032675562,
    "medianExecGainPct": 1.669392084440017,
    "medianSoldSharePct": 100,
-   "worstTotalGainPct": -50.915223601863545
+   "worstTotalGainPct": -50.915223601863545,
+   "pctCasesSold90": 75.48686244204019,
+   "medianGainSold90Pct": 0.7316,
+   "medianGainUnder90Pct": -0.0517,
+   "pctWorseSold90": 36.60933660933661,
+   "pctWorseUnder90": 50.31525851197982,
+   "soldShareAtP10Pct": 100.0,
+   "soldShareAtP90Pct": 100.0,
+   "soldShareWorstPct": 11.799999999999999
   },
   {
    "mode": "recover",
@@ -172,7 +252,15 @@
    "meanTotalGainPct": 16.914289835266523,
    "medianExecGainPct": 3.8988396211210237,
    "medianSoldSharePct": 99.99999999999999,
-   "worstTotalGainPct": -37.93099056467232
+   "worstTotalGainPct": -37.93099056467232,
+   "pctCasesSold90": 62.287480680061826,
+   "medianGainSold90Pct": 3.683,
+   "medianGainUnder90Pct": 0.13724999999999998,
+   "pctWorseSold90": 22.034739454094293,
+   "pctWorseUnder90": 42.21311475409836,
+   "soldShareAtP10Pct": 45.205,
+   "soldShareAtP90Pct": 100.0,
+   "soldShareWorstPct": 10.54
   },
   {
    "mode": "recover",
@@ -186,7 +274,15 @@
    "meanTotalGainPct": 19.423400992203376,
    "medianExecGainPct": 5.094154238677525,
    "medianSoldSharePct": 75.67020696771273,
-   "worstTotalGainPct": -26.630057157487542
+   "worstTotalGainPct": -26.630057157487542,
+   "pctCasesSold90": 46.80061823802164,
+   "medianGainSold90Pct": 7.46405,
+   "medianGainUnder90Pct": 2.2293,
+   "pctWorseSold90": 11.822985468956407,
+   "pctWorseUnder90": 33.527019174898314,
+   "soldShareAtP10Pct": 6.245000000000001,
+   "soldShareAtP90Pct": 100.0,
+   "soldShareWorstPct": 37.61
   }
  ],
  "perPool": [
