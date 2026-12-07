@@ -26,6 +26,7 @@ export interface PlanRow {
   oneshot_json: string
   final_json: string | null
   label: string
+  wave: number
 }
 
 export interface TickRow {
@@ -60,8 +61,32 @@ export class Store {
         size_raw TEXT NOT NULL, size_usd REAL NOT NULL, quote_out_usd REAL, quote_impact REAL, price_usd REAL, inputs_json TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS ticks_plan ON ticks(plan_id, ts);
+      CREATE TABLE IF NOT EXISTS schedule (id INTEGER PRIMARY KEY AUTOINCREMENT, wave INTEGER NOT NULL, at_ms INTEGER NOT NULL, hours REAL NOT NULL, done_ms INTEGER, error TEXT);
       CREATE TABLE IF NOT EXISTS calls (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, endpoint TEXT NOT NULL, status INTEGER NOT NULL, ms INTEGER NOT NULL);
     `)
+    this.migrate()
+  }
+
+  private migrate() {
+    const cols = this.db.prepare('PRAGMA table_info(plans)').all() as Array<{ name: string }>
+    if (!cols.some((c) => c.name === 'wave')) this.db.exec('ALTER TABLE plans ADD COLUMN wave INTEGER NOT NULL DEFAULT 1')
+  }
+  addSchedule(wave: number, atMs: number, hours: number) {
+    this.db.prepare('INSERT INTO schedule(wave,at_ms,hours) VALUES (?,?,?)').run(wave, atMs, hours)
+  }
+  schedules() {
+    return this.db.prepare('SELECT * FROM schedule ORDER BY at_ms').all() as unknown as Array<{ id: number; wave: number; at_ms: number; hours: number; done_ms: number | null; error: string | null }>
+  }
+  dueSchedules(nowMs: number) {
+    return this.schedules().filter((s) => s.done_ms === null && s.error === null && s.at_ms <= nowMs)
+  }
+  /** atomic claim: true for exactly one caller */
+  claimSchedule(id: number, nowMs: number): boolean {
+    const r = this.db.prepare('UPDATE schedule SET done_ms = ? WHERE id = ? AND done_ms IS NULL AND error IS NULL').run(nowMs, id)
+    return Number(r.changes) === 1
+  }
+  markSchedule(id: number, doneMs: number | null, error: string | null) {
+    this.db.prepare('UPDATE schedule SET done_ms = ?, error = ? WHERE id = ?').run(doneMs, error, id)
   }
 
   logCall = (e: { ts: number; endpoint: string; status: number; ms: number }) => {

@@ -102,7 +102,7 @@ test('refusals each name their reason', async () => {
   await r('bad_price', { priceUsd: NaN })
   await r('below_floor', { priceUsd: 0.0009 })
   await r('bad_trade_rows', { flow: flow({ rejectedRows: 20, rawRows: 80 }) })
-  await r('window_too_short', { flow: flow({ truncated: true, coveredMin: 4 }) })
+  await r('window_too_short', { flow: flow({ truncated: true, coveredMin: 2 }) })
   await r('no_buy_volume', { flow: flow({ buyUsd: 0 }) })
   await r('slice_below_minimum', { flow: flow({ buyUsd: 100 }) }) // 10% of 100/h over 5 min = $0.83
   await r('data_unavailable:jupiter_quote:boom', {}, async () => { throw new Error('boom') })

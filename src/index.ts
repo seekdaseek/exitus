@@ -2,7 +2,7 @@
 import http from 'node:http'
 import { Store } from './store.js'
 import { Coingecko, ATTRIBUTION } from './cg.js'
-import { runDue } from './runner.js'
+import { runDue, runSchedule } from './runner.js'
 import { report } from './tick.js'
 
 const PORT = Number(process.env.PORT ?? 3048)
@@ -15,6 +15,7 @@ let lastLoop: { at: number; ticked: number } | null = null
 if (!cg) console.error('COINGECKO_API_KEY missing: ticks will not run')
 const loop = async () => {
   if (!cg) return
+  await runSchedule(cg, store, Date.now)
   const n = await runDue({ cg, store, now: Date.now })
   lastLoop = { at: Date.now(), ticked: n }
 }
@@ -33,7 +34,7 @@ http
       if (u.pathname === '/api/health') return json(res, 200, { ok: true, keyConfigured: !!key, startedMs, lastLoop, activePlans: store.activePlans().length, attribution: ATTRIBUTION })
       if (u.pathname === '/api/runs')
         return json(res, 200, {
-          runs: store.plans().map((p) => ({ id: p.id, symbol: p.symbol, pool: p.pool_name, mode: p.mode, status: p.status, label: p.label, deadline: p.deadline_ms, remainingRaw: p.remaining_raw, amountRaw: p.amount_raw })),
+          runs: store.plans().map((p) => ({ id: p.id, symbol: p.symbol, pool: p.pool_name, mode: p.mode, status: p.status, label: p.label, wave: p.wave, deadline: p.deadline_ms, remainingRaw: p.remaining_raw, amountRaw: p.amount_raw })),
           attribution: ATTRIBUTION,
         })
       const m = u.pathname.match(/^\/api\/runs\/(\d+)$/)

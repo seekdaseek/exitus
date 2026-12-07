@@ -4,6 +4,7 @@ import { Coingecko } from './cg.js'
 import { createPlan } from './plan.js'
 import { runDue } from './runner.js'
 import { report } from './tick.js'
+import { runSchedule } from './runner.js'
 
 const args = process.argv.slice(2)
 const cmd = args[0]
@@ -27,6 +28,15 @@ if (cmd === 'create') {
     { mint, amountUsd: opt('usd'), hours: opt('hours') ?? 72, floorUsd, label: opt('label'), participation: opt('participation'), maxImpact: opt('max-impact') },
   )
   console.log(JSON.stringify({ id: p.id, symbol: p.symbol, pool: p.pool_name, mode: p.mode, amountRaw: p.amount_raw, floorUsd: p.floor_usd, deadline: new Date(p.deadline_ms).toISOString(), oneshot: JSON.parse(p.oneshot_json) }, null, 1))
+} else if (cmd === 'wave') {
+  // wave N HOURS: schedule the four standard runs for now (picked up by the loop, or by `tick`)
+  if (!cg) throw new Error('COINGECKO_API_KEY not set')
+  store.addSchedule(Number(args[1]), Date.now(), Number(args[2] ?? 72))
+  console.log('started', await runSchedule(cg, store, Date.now))
+} else if (cmd === 'schedule') {
+  // schedule N ISO HOURS
+  store.addSchedule(Number(args[1]), Date.parse(args[2] ?? ''), Number(args[3] ?? 72))
+  console.log(JSON.stringify(store.schedules()))
 } else if (cmd === 'tick') {
   if (!cg) throw new Error('COINGECKO_API_KEY not set')
   console.log('ticked', await runDue({ cg, store, now: Date.now }))
@@ -35,4 +45,4 @@ if (cmd === 'create') {
 } else if (cmd === 'report') {
   const id = Number(args[1])
   console.log(JSON.stringify(report(store, id, Date.now(), null), null, 1))
-} else console.log('usage: create | tick | list | report ID')
+} else console.log('usage: create | wave N HOURS | schedule N ISO HOURS | tick | list | report ID')

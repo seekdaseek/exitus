@@ -21,6 +21,7 @@ export interface PlanRequest {
   minSliceUsd?: number
   mode?: 'shadow' | 'live'
   label?: string
+  wave?: number
 }
 
 export class PlanError extends Error {
@@ -97,6 +98,7 @@ export async function createPlan(d: PlanDeps, r: PlanRequest): Promise<PlanRow> 
     oneshot_json: JSON.stringify({ at: now, spotUsd, outUsd: q.outUsd, impact: q.impact, source: 'Jupiter quote, full amount, one sell' }),
     final_json: null,
     label: r.label ?? '',
+    wave: r.wave ?? 1,
   }
   const id = d.store.insertPlan(row)
   return d.store.plan(id)!

@@ -26,7 +26,7 @@ export const rulesOf = (p: PlanRow): PlanRules => ({
   deadlineMs: p.deadline_ms,
   tickMs: p.tick_ms,
   minSliceUsd: p.min_slice_usd,
-  minCoveredMin: 10,
+  minCoveredMin: 3,
 })
 
 export async function runTick(deps: Deps, planId: number) {
