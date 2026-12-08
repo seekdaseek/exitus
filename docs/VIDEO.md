@@ -1,6 +1,6 @@
 # exitus demo video: shot list
 
-Target 2:40, hard limit 3:00 (the listing says up to 3 minutes). Voiceover text: docs/VOICEOVER.md (386 words, 2:39 at 145 words a minute); its blocks match the scenes below. Screen only, no face needed. Browser: Brave, window 1440 wide, zoom 110%. Close every other tab first. Never show .env, a terminal with keys, or the VPS.
+Target 2:40, hard limit 3:00 (the listing says up to 3 minutes). Voiceover text: docs/VOICEOVER.md (see its header for the count); its blocks match the scenes below. Screen only, no face needed. Browser: Brave, window 1440 wide, zoom 110%. Close every other tab first. Never show .env, a terminal with keys, or the VPS.
 
 ## Before recording (10 minutes)
 1. https://exitus.ochinimus.app/api/health shows mode shadow, keyConfigured true, activePlans 3 or more. Wave 1 runs 5 to 7 keep ticking; run 8 (STONK $25k) is finished.

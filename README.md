@@ -18,6 +18,8 @@ Taken from the live page, https://exitus.ochinimus.app, on 7 Dec 2026.
 
 ![The backtest, a model: every gain with the share sold beside it](docs/screenshots/backtest-sold-share.png)
 
+![Claude with the exitus connector: asked in plain words to plan a shadow exit of $3,000 of STONK, it gets a refusal (sell now) with the token, mint and loss numbers](docs/screenshots/connector-chat.png)
+
 ## How Coingecko API is used
 
 Analyst key, server side only (`x-cg-pro-api-key`), base `https://pro-api.coingecko.com/api/v3`, network `solana`. Every call is logged (endpoint, status, ms) in the `calls` table.

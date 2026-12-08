@@ -1,6 +1,6 @@
 # exitus voiceover
 
-Spoken length at 145 words a minute: **386 words, about 2:39** (limit 2:45 = 398 words; the listing allows 3:00). Times in brackets are where each block starts at that pace. Lines starting with "Screen:" are cues, not spoken.
+Spoken length at 145 words a minute: **379 words, about 2:36** (limit 2:45 = 398 words; the listing allows 3:00). The recording of this script, with pauses between words shortened, is 2:58.9 (video-clips/exitus-voice-tight.m4a); the demo video is the same length. Times in brackets are where each block starts at that pace. Lines starting with "Screen:" are cues, not spoken.
 
 Numbers in this script come from run 8 (STONK $25k, wave 1), which is finished (it sold its whole position in shadow within four hours), so they cannot change before recording: 1.75% loss for one sale against spot, 0.28% for the slices, 58 slices, $24,563 quoted for one sale, $25,591 got by the slices. Read them once off the run 8 page (https://exitus.ochinimus.app, Track record, run 8) before recording; if the page shows anything else, trust the page and fix this file. The refusal numbers in the Claude block are read off the screen, not said, because they move with the market. Wave-1 runs 5 to 7 are still ticking, so no number from them is used here.
 
@@ -13,7 +13,7 @@ Thin Solana tokens have thin pools, so a big sale moves the price against you. e
 (words 60)
 
 [0:45] Screen: a Claude chat with the exitus connector on. Type the request; expand the tool call; hold on the two loss numbers.
-Now I ask Claude, in plain words: plan a shadow exit of three thousand dollars of STONK over a day. Claude calls exitus, and exitus answers: sell now. One sale of the whole position already loses less than the one percent limit, and both loss numbers are right here. Slicing cannot help, so the agent tells you not to use it. That refusal is the point.
+Now I ask Claude, in plain words: plan a shadow exit of three thousand dollars of STONK over a day. Claude calls exitus, and exitus answers: sell now. One sale of the whole position already loses less than the one percent limit. Slicing cannot help, so the agent tells you not to use it. That refusal is the point.
 (words 66)
 
 [1:13] Screen: run 8 tick table, scrolling slowly; stop on a sell row, then on a skipped row and its reason.
