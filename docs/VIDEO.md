@@ -1,48 +1,30 @@
-# exitus demo video: shot list (record Dec 9 2026, two days of wave-1 data)
+# exitus demo video: shot list
 
-Target length 2:40, hard limit 3:00 (the listing says up to 3 minutes). Voiceover text: docs/VOICEOVER.md, timed to these shots. Screen only, no face needed. Browser: Brave, window at 1440 wide, zoom 110%. Close every other tab first. Never show .env, a terminal with keys, or the VPS.
+Target 2:40, hard limit 3:00 (the listing says up to 3 minutes). Voiceover text: docs/VOICEOVER.md (386 words, 2:39 at 145 words a minute); its blocks match the scenes below. Screen only, no face needed. Browser: Brave, window 1440 wide, zoom 110%. Close every other tab first. Never show .env, a terminal with keys, or the VPS.
 
 ## Before recording (10 minutes)
-1. https://exitus.ochinimus.app/api/health: mode shadow, keyConfigured true, activePlans 4 or more. Wave 1 (plans 5 to 8) ends Dec 10 13:50Z, so on Dec 9 they are still running with about 48 hours of ticks.
-2. Claude connector added and switched on in a fresh chat (docs/CONNECTOR.md). It was tested by hand on Dec 7: "plan a shadow exit of $3,000 of STONK over a day" reached plan_exit and returned oneshot_is_fine. Do the two prompts below once off camera anyway; the server also resolves a ticker itself, so the prompts can say STONK with no mint.
-3. Pick the run for scene 3: the STONK $25k run (plan 8) or the QBTC run with the most refusals. Open it once and note the tick where a refusal reason appears (for example below_floor or no_buy_volume), and a tick that sold. Read the numbers off the page at recording time; do not use any number from this file.
-4. Check the one-shot size for scene 2b: STONK at $25,000 quoted about 1.75% loss against spot on Dec 7, so it should create a plan. Untested at other sizes. If it refuses, say "start it anyway" in the prompt instead (scene 2b alt).
-5. Any plan made during recording is a visitor plan. Save its cancel token, cancel it after (POST /api/runs/ID/cancel).
+1. https://exitus.ochinimus.app/api/health shows mode shadow, keyConfigured true, activePlans 3 or more. Wave 1 runs 5 to 7 keep ticking; run 8 (STONK $25k) is finished.
+2. Open run 8 under Track record. Read these off the page and compare with docs/VOICEOVER.md: one sale quoted 1.75% below spot, the slices 0.28% below spot, 58 slices, $24,563 for one sale, $25,591 for the slices. Run 8 is finished, so they do not change. If the page shows anything else, trust the page and fix the voiceover.
+3. Claude connector added and switched on in a fresh chat (docs/CONNECTOR.md). Tested by hand on Dec 7: "plan a shadow exit of $3,000 of STONK over a day" reached plan_exit and returned oneshot_is_fine. Run that prompt once off camera; the server resolves the ticker itself, so no mint is needed. The two loss numbers in that answer move with the market, so read them off the screen, do not say them from memory. Visitor limit: 4 plans per hour per IP, and a refusal does not create a plan.
+4. Do not create a $25,000 plan on camera: that path is untested. The proof scene uses run 8, which already ran.
 
-## Shots (time is where it should start)
+## Scenes (time is where each starts)
 
-0:00 to 0:12 Scene 1, the page, shadow-mode line.
-- Full page top at https://exitus.ochinimus.app. The headline "exitus shadow mode: nothing is sold" is visible and held for 3 seconds. Slow scroll to the trade-off sentence under "Plan an exit".
-- Shows: shadow mode, the honest trade-off, the data credit.
+0:00 Scene 1, the hook. Run 8 facts block, both loss numbers side by side (1.75% for one sale, 0.28% for the slices). Say the number in the first sentence.
 
-0:12 to 0:50 Scene 2a, the Claude connector, plain words, the refusal.
-- Claude chat with the exitus connector on. Type: Plan a shadow exit of $3,000 of STONK over a day.
-- Show the tool call to plan_exit expand, then Claude's answer: sell now. The two numbers (loss vs the $1 reference and vs CoinGecko spot) and the limit must be readable on screen; pause on them 4 seconds.
-- Shows: oneshot_is_fine refusal, the agent telling the user not to use it.
+0:20 Scene 2, what it does. Home page top: headline "exitus shadow mode: nothing is sold" held 3 seconds, slow scroll to the trade-off sentence under "Plan an exit". Shows: shadow mode, the trade-off, the CoinGecko credit line.
 
-0:50 to 1:10 Scene 2b, a plan that does start.
-- Prompt: Now the same for $25,000 over three days (say STONK, the server resolves it; the reply names the token and mint, point at them). Claude calls plan_exit, shows the run id, the one-shot quote and the cancel token (blur or crop the token).
-- Alt if refused: say "start it anyway" to show override_oneshot, and say the override is logged.
+0:44 Scene 3, Claude in plain words. Claude chat with the exitus connector on. Type: Plan a shadow exit of $3,000 of STONK over a day. Expand the plan_exit tool call, then Claude's answer: sell now, both loss numbers and the limit readable, pause on them 4 seconds. Point at the resolved token name and mint in the reply. Shows: the oneshot_is_fine refusal.
 
-1:10 to 1:55 Scene 3, per-tick reasons, sold vs allowed.
-- Open the track record, click one wave-1 run. Show the facts at the top, then scroll the tick table slowly.
-- Stop on a sell tick: columns Buys observed, Allowed, Sold, Slice got, Loss vs $1 ref, Loss vs spot. Highlight with the cursor that Sold is not above Allowed.
-- Stop on a refusal tick and its Reason cell (for example below_floor, no_buy_volume or slice_below_minimum). Say the reason aloud.
-- Shows: sold vs allowed, a reason for every tick.
+1:12 Scene 4, the proof. Run 8 tick table, scrolled slowly. Stop on a sell row (Buys observed, Allowed, Sold, Slice got, Loss vs $1 ref, Loss vs spot); cursor on Sold not above Allowed. Stop on a skipped row and read its Reason cell aloud.
 
-1:55 to 2:20 Scene 4, the one-shot comparison.
-- Same run, the comparison block: what the slices got against what one sale of the whole position quoted at the start; both loss numbers side by side; the "slices + unsold" figure.
-- Shows: the comparison and the fact that price drift is inside the difference.
+1:46 Scene 5, the comparison. Run 8 facts block: what the slices got against what one sale quoted at the start, both loss numbers. Say that price drift is inside the gap.
 
-2:20 to 2:42 Scene 5, what is not proven.
-- Scroll to the backtest table: the "median gain (share sold)" column; zoom on the $25k 24 h row, 26% sold. Then the README "What is not proven" list for 3 seconds.
-- Shows: honest numbers, a model not fills.
+2:12 Scene 6, what is not proven. Backtest table with the "median gain (share sold)" column, then the README "What is not proven" list for 3 seconds.
 
-2:42 to 2:50 Scene 6, close.
-- Back at the top: headline again with "shadow mode: nothing is sold", then the URL and "Data provided by CoinGecko" line. End card text: exitus.ochinimus.app, github.com/seekdaseek/exitus.
+2:30 Scene 7, close. Home page top again, then the end card: exitus.ochinimus.app, github.com/seekdaseek/exitus, "Data provided by CoinGecko".
 
 ## Rules
-- Every number said in the voiceover is read from the screen at recording time. Replace the bracketed values in VOICEOVER.md.
-- Say "shadow mode, nothing is sold" in scene 1 and again in scene 6.
-- No claim that it sold anything, that it beats selling at once, or that it is live-trading.
-- After recording: cancel the test plans, take 2 to 4 screenshots for the README (page, tick table, refusal, connector chat), re-run the key scan, upload, put the link in field 2.
+- Say "shadow mode, nothing is sold" in scene 1 and in scene 7.
+- No claim that it sold anything, that it beats selling at once, or that it trades live.
+- After recording: take the connector screenshot for the README if not done, upload the video (viewable by anyone with the link), put the link in field 2 of SUBMISSION-agents.md, re-run the key scan.

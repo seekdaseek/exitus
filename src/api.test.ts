@@ -7,7 +7,7 @@ import { Store } from './store.js'
 import { makeApi } from './api.js'
 import { checkMint, TOKEN_PROGRAM } from './mint.js'
 import { createPlan } from './plan.js'
-import type { PoolInfo } from './cg.js'
+import { CgError, type PoolInfo } from './cg.js'
 import type { Quote } from './sizing.js'
 import { search, REAL, FAKE, OTHER, THIRD } from './fixtures.js'
 
@@ -98,7 +98,12 @@ test('bad plan inputs are refused with a code; live mode cannot be requested', a
   assert.equal(t.store.plan(((await live.json()) as any).id)!.mode, 'shadow', 'a mode field is ignored: visitor plans are always shadow')
   const junk = await fetch(t.base + '/api/plans', { method: 'POST', body: '{not json' })
   assert.equal(junk.status, 400)
-  assert.equal((await fetch(t.base + '/api/plans', { method: 'POST', body: 'x'.repeat(20_000) }).catch(() => ({ status: 0 }))).status === 413 || true, true)
+  const big = await fetch(t.base + '/api/plans', { method: 'POST', body: 'x'.repeat(20_000) })
+  assert.equal(big.status, 413, 'an oversize body gets an answer, not a dropped connection')
+  assert.equal(((await big.json()) as any).code, 'too_large')
+  await bad({ ...good, mint: 'x'.repeat(65) }, 'bad_mint')
+  await bad({ ...good, mint: 'ab\u0000cd' }, 'bad_mint')
+  await bad({ ...good, mint: 'STONK\r\nX-Evil: 1' }, 'bad_mint')
   await t.close()
 })
 
@@ -359,4 +364,27 @@ test('ticker lookups are capped per visitor, and a search failure is named', asy
   assert.equal(((await r.json()) as any).code, 'data_unavailable:coingecko_search')
   await t.close()
   await f.close()
+})
+
+test('hostile bodies: extra fields cannot change mode, rule, status or the cancel token; a mint CoinGecko does not know is a 404, not an outage', async () => {
+  const t = await boot()
+  const r = await post(t.base + '/api/plans', { ...good, mode: 'live', status: 'finished', rule: 0, wave: 5, cancel_token: 'mine', remaining_tokens: 0, __proto__: { admin: true }, constructor: { prototype: { x: 1 } } })
+  assert.equal(r.status, 201)
+  const made = (await r.json()) as any
+  const p = t.store.plan(made.id)!
+  assert.equal(p.mode, 'shadow')
+  assert.equal(p.status, 'active')
+  assert.equal(p.rule, 2)
+  assert.equal(p.wave, 0)
+  assert.notEqual(made.cancel_token, 'mine')
+  assert.equal(({} as any).admin, undefined, 'no prototype pollution')
+  await t.close()
+  const unknown = await boot(true, { ...cg, async tokenData() { throw new CgError(404, 'coingecko 404 /onchain/networks/solana/tokens/x') } })
+  const u = await post(unknown.base + '/api/plans', { ...good, mint: '11111111111111111111111111111111' })
+  assert.equal(u.status, 404)
+  assert.equal(((await u.json()) as any).code, 'token_not_found')
+  const down = await boot(true, { ...cg, async tokenData() { throw new CgError(500, 'coingecko 500 /x') } })
+  assert.equal((await post(down.base + '/api/plans', good)).status, 502, 'a real CoinGecko outage is still a 502')
+  await unknown.close()
+  await down.close()
 })

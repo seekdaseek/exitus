@@ -8,7 +8,7 @@ Live: https://exitus.ochinimus.app  |  Data provided by CoinGecko (https://www.c
 
 Open https://exitus.ochinimus.app. The headline says "shadow mode: nothing is sold". Under "Plan an exit (shadow)" read the one-sentence trade-off: exitus cuts impact cost, it does not protect you from the price falling while it waits, so the floor matters.
 
-Check that it is alive: https://exitus.ochinimus.app/api/health shows `"mode":"shadow"` and `activePlans`. Four runs started on 7 Dec 2026 at 13:50Z (wave 1) and keep ticking for 72 hours. Waves 2 (10 Dec) and 3 (13 Dec) start on their own.
+Check that it is alive: https://exitus.ochinimus.app/api/health shows `"mode":"shadow"` and `activePlans`. Four runs started on 7 Dec 2026 at 13:50Z (wave 1). Run 8 (STONK $25k) sold its whole position in shadow within four hours and is finished; runs 5 to 7 keep ticking until their deadlines. Waves 2 (10 Dec) and 3 (13 Dec) start on their own.
 
 ## Minute 1 to 2: one run's tick table
 
@@ -47,14 +47,14 @@ curl -s -X POST https://exitus.ochinimus.app/mcp -H 'content-type: application/j
 
 - CoinGecko: token-level trades (the buy flow that sizes every slice), onchain token price and pool data, hourly OHLCV (backtest). See README "How the CoinGecko API is used". The key is server side only.
 - Solana: Jupiter quotes for the Solana pair, the mint account read over Solana RPC (Token-2022 extension refusals), and the allowance layer in `src/chain/` (tested on a local validator only, see below).
-- Run it yourself: README "Run it from this README". `npm test`: 63 pass, 3 localnet tests skipped without a local validator.
+- Run it yourself: README "Run it from this README". `npm test`: 64 pass, 3 localnet tests skipped without a local validator.
 - The backtest (a model) with every case published: `docs/backtest/BACKTEST.md`.
 
 ## What is NOT proven
 
 - No live execution. No transaction was ever signed or sent by this code. `live` mode refuses. The allowance layer ran only on a local validator with a mainnet-cloned program, not on devnet or mainnet.
 - Shadow is not fills. Slices are "filled" at that tick's Jupiter quote. It assumes our sells do not change what other traders do and do not move the next quote. Routing, MEV and other sellers are untested.
-- The track record is short: wave 1 is 72 hours old when you read this at the earliest; waves 2 and 3 are scheduled. A few days say little about a token's bad day.
+- The track record is short: four wave-1 runs from 7 Dec 2026, one of them already finished; waves 2 and 3 are scheduled. A few days say little about a token's bad day.
 - The backtest is a model: constant-product pool, today's liquidity held constant, buys assumed to be half of volume (measured at about 0.53 on three tokens over about 100 minutes, a small sample), overlapping windows (not independent). exitus loses to a one-shot sale in 25% to 45% of cases, mostly because the price fell while it waited. The unsold remainder is valued as dumped at the deadline, so a gain on a run that sold 26% of the position is not a gain on selling the whole position.
 - The 70% floor only stops selling. It does not rescue a falling-price case in the model.
 - The $1 Jupiter quote used as the "no impact" reference is a proxy, not proven right for every pool.

@@ -15,7 +15,7 @@ F5 Wording: the headline says the tool sells. Put "shadow mode" in the headline 
 F6 Backtest assumption: BUY_SHARE 0.5 is a guess. Measure the real buy share from the token-level trades the shadow runs already collect (QBTC, QST, STONK) and report it next to the assumption. Do not rerun the backtest on it unless the measured share is far from 0.5.
 
 ## PENDING
-- Repo scrub of third-party addresses in LOG.md and gates/ before Dec 15, then public.
+- Repo scrub of third-party addresses: DONE Dec 8 (see RECHECK below). Making the repo public is still the owner's step.
 - Live mainnet execution: not built, shadow only, already in the not-proven list.
 - Video: show Claude (MCP client) planning a shadow exit in plain words, then the per-tick reasons, then the oneshot_is_fine refusal on a small position. Video last, after F1-F6 are fixed.
 
@@ -36,3 +36,60 @@ F6 Backtest assumption: BUY_SHARE 0.5 is a guess. Measure the real buy share fro
 Wave-1 runs 5 to 8 were checked after the interruption and were still ticking (21 ticks each, status active, waves 2 and 3 still scheduled) before the redeploy.
 
 **Live verification (Dec 7 2026, after pm2 delete/start/save of `exitus`).** `POST /api/plans` with a $60 position returned HTTP 409 `oneshot_is_fine`: one sale quotes 0.22% loss vs the $1 reference (-0.88% vs CoinGecko spot), limit 1.00%. The same call with `override_oneshot:true` returned 201 (plan #10, override "visitor override", deadline defaulted to 24 h with the note); MCP `plan_exit` returned the same refusal text with the code. Plan #10 was a test run and is cancelled (cancel token not kept, so cancelled by operator on the box). Runs 5-8 kept ticking across the restart (21 ticks at 15:35Z, 22 at 15:36Z, status active); waves 2 and 3 still scheduled. The page shows the new headline, trade-off sentence and the sold-share table (checked in Brave, no console errors). Cloudflare gives static files a 4 h browser cache, so the page assets are now versioned (`app.js?v=2`, `style.css?v=2`, `summary.json?v=2`).
+
+
+## RECHECK Dec 8 2026 (Claude, submission prep)
+
+Scope: fresh clone, live endpoints, hostile inputs on REST and MCP, shadow mode signs nothing, scrub, attribution, listing rules. No submit, repo still private, no secret printed.
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| A1 | Fresh clone builds and tests | PASS | Clone of the repo (14 commits), `npm ci` 0 vulnerabilities, `npm test`: 66 tests (63 pass, 3 localnet skipped) before the fixes below, 67 tests (64 pass, 0 fail, 3 skipped) after. No `.env` in the clone. |
+| A2 | Live endpoints | PASS | /, /app.js, /style.css, /api/health (mode shadow, keyConfigured true), /api/runs, /api/track, /api/runs/N, /backtest/*, /mcp answer as documented. Runs 5 to 7 active, run 8 finished, 1 to 4, 9, 10 cancelled. PM2 exitus and exitus-tunnel online. |
+| A3 | Hostile REST input (94 cases against the live URL: bad mints, 10k-char mints, null bytes, emoji, wrong types, negative and huge amounts, 1e999, NaN, odd bodies, deep nesting, duplicate and `__proto__` keys, wrong content types, 5 MB body, path tricks including encoded `..`, `.env`, `.git`, db and source paths, 20 KB URLs, PUT/DELETE/PATCH/TRACE) | FAIL then PASS | Every case now returns a 4xx with a code, or a named upstream 502. No stack, path or secret in any body. Three FAILs found, fixed, retested (F7 to F9 below). |
+| A4 | Hostile MCP input (45 cases: bad JSON, 300-item batch, junk batch, odd ids, params null or array, unknown tools, bad args for all three tools, `mode: live`, `participation: 5`, prompt-injection text in the mint field, wave-run cancel with wrong, missing, number and 7 KB tokens) | PASS | All answered as JSON-RPC errors or `isError` results. Wave runs 5 and 8 could not be cancelled (`not_cancellable`). Run ids 1.5, "8", -1 refused. Oversize MCP body now gets HTTP 413 (see F7). |
+| A5 | Shadow mode signs nothing | PASS | (a) No signer, keypair, secretKey, sendTransaction, signTransaction or simulateTransaction identifier in `src/` outside `src/chain/` and tests. (b) `src/chain/` is excluded from the deploy tarball: the box's `/opt/exitus/dist` has no chain directory and no match for sendTransaction, signTransaction or Keypair. (c) The box's `.env` holds only COINGECKO_API_KEY, COINGECKO_PLAN, PORT, EXITUS_DB (names checked, values not read); no key file in /opt/exitus. (d) The only Solana RPC method the runtime calls is getAccountInfo (mint check). (e) `live_not_enabled` skip in `src/tick.ts`; tests prove a `mode: live` request is ignored and the stored plan is shadow (extended in F7 to F9 test). |
+| A6 | Abuse limits | PASS | The attack itself hit the limit: `rate_limited: at most 4 plans per hour` came back from the live MCP and REST. |
+| A7 | Browser access to the API | INFO | `access-control-allow-origin: *`, GET/POST/OPTIONS. Public API with no cookies and no credentials; limits are per Cloudflare client IP. Not changed. |
+| A8 | Amounts as strings | INFO | `"500"` and `"1e3"` are accepted as numbers (MCP clients often send strings). Range checks still apply. Not changed. |
+| A9 | Emoji or odd ticker text | INFO | A query CoinGecko search cannot answer in 12 s returns 502 `data_unavailable:coingecko_search` with the call named. Capped at 20 lookups per visitor per hour. |
+
+**F7 fixed (found in A3 and A4).** A body over 8 KB (a 10,000-character mint, a deeply nested body, a 300-item MCP batch) made the server destroy the socket before answering: the client saw a dropped connection, Cloudflare showed 502. Now the server answers 413 `too_large`, then closes the connection. `src/api.ts` `readBody`; test `bad plan inputs are refused...` now asserts the 413 (it used to accept anything).
+
+**F8 fixed.** A mint CoinGecko does not know (for example the all-ones system program address) came back as 502 `data_unavailable:coingecko_price`, which reads as an outage. CoinGecko answering 404 for the mint now returns 404 `token_not_found`; a real CoinGecko 5xx is still a 502. Test added for both.
+
+**F9 fixed.** A mint field of any length or with control characters (null bytes, CR/LF) reached the CoinGecko search before any check. Now `bad_mint` (400) for more than 64 characters or any control character, before the rate limiter and before any CoinGecko call. Tests added.
+
+Retest after redeploy (8 Dec 2026): the 94 REST cases and 45 MCP cases above were rerun against the live URL; the only line the script still marks is the MCP 10k-char mint, where the script expected a JSON-RPC answer and the server now correctly answers HTTP 413 `too_large`.
+
+**Scrub (A10) PASS after rewrite.** Method: every base58 string of 32 to 44 characters and every 0x address in all 13 original commits, including the gzipped backtest CSVs, plus the base64 payment header in `gates/h.txt` decoded by hand. Regex tested on a known positive first (the STONK mint matched). Result: the only third-party wallet-class addresses in history were in `gates/h.txt`, a raw dump of CoinGecko's x402 402 response, which carries CoinGecko's Solana payTo, its fee payer, and its Base and Polygon payTo, in base64, in all 13 commits. LOG.md already shows them shortened (first 5 + last 4). Everything else is a token mint, a pool address (public market identifiers, listed in docs/backtest/pools.json and needed to reproduce the backtest), a program id, the author's own agent wallet and test transaction signatures, a local-validator signature, or lockfile hashes. No trader, holder or position address was ever stored (the trade rows' `tx_from_address` column was read at runtime and never saved). Fix: `gates/h.txt` removed from every commit with git filter-repo, reflog expired, objects pruned; a re-scan of all 14 commits finds 0 hits, and the same scan found the file in 13 commits before (positive control). A second rewrite pass removed the author's first name from two docs (R8). Evidence of the 402 stays in LOG.md (G4) and `gates/x402/`.
+
+**PENDING**
+- Repo is private. After the force-push, GitHub may keep the old commits reachable by their old SHAs inside this private repository for a while. Before making it public, either delete and recreate the repo from this clean history, or ask GitHub support to garbage-collect it.
+- Demo video, connector screenshot, public flip, X post: owner steps (CHECKLIST.md).
+- Live execution: not built (unchanged).
+
+### Rules recheck against the live listing (read from the listing API on Dec 8 2026)
+
+Listing: superteam.fun/earn/listing/long-tail-ai-agents-with-coingecko-data, status OPEN, deadline 2026-12-15 23:59:59 UTC, type hackathon. Seven form fields, same as 7 Dec.
+
+R1 First commit Dec 6 or later: PASS. First commit 2026-12-07 14:01:17 +0200, author and committer dates; all 14 commits are Dec 7 or Dec 8.
+R2 README with setup steps: PASS. "Run it from this README".
+R3 .env.example with no real keys: PASS. Tracked, variable names and placeholders only; the live key value does not occur in the tree.
+R4 README section "How Coingecko API is used": PASS. Heading renamed to the listing's wording on Dec 8.
+R5 README section "How Solana is used": PASS.
+R6 Two to four screenshots or GIFs: PASS with 3 (run tick table, refusal, backtest); the 4th, the connector chat, is the owner's to add.
+R7 No keys in history: PASS. The live key value (27 characters, sha256 prefix b45c6228) searched with a fixed-string match in all 14 commits and the working tree: 0 hits; pattern scan for CG- keys, 64-byte arrays, PEM, sk-, xox, ghp_ also 0; positive control passed.
+R8 No legal name: PASS after fix. The legal name does not appear in any file or commit. The author's first name appeared twice (LOG.md, docs/CONNECTOR.md); removed from the tree and from history. Commit identity is seekdaseek with the GitHub noreply address on all commits; no personal email anywhere.
+R9 Coingecko data attributed per the attribution guide: PASS. "Data by CoinGecko" is not an allowed form; replaced with "Data provided by CoinGecko" linked to https://www.coingecko.com on the page (header and footer), /api/health and every API answer, the MCP server instructions and every MCP payload (also errors), README and docs. Deployed and checked live Dec 8. Note: the guide's on-chain text form is "On-chain data provided by GeckoTerminal"; the owner asked for the CoinGecko form everywhere, which the guide also lists as "Powered by Coingecko API".
+R10 Coingecko API data is core: PASS. Token trades size every slice; spot, pool data, OHLCV and search feed the rest.
+R11 Project built during the hackathon: PASS. New project, first commit Dec 7; README says so.
+R12 Uses Solana: PASS. Solana onchain data, mint account reads over Solana RPC, Jupiter quotes for the Solana pair; no wallet or signing (stated).
+R13 No endorsement claims ("partner", "official data partner", "endorsed by"): PASS. Searched README, JUDGE_GUIDE, page and docs: none.
+R14 Public GitHub repo: PENDING. Private on purpose until the owner flips it (see PENDING above).
+R15 Demo video up to 3 minutes, viewable by anyone: PENDING. Not recorded. VOICEOVER.md is 386 words, 2:39 at 145 words a minute.
+R16 Live link works: PASS. /api/health ok, mode shadow, keyConfigured true.
+R17 One project, one track: PASS as far as this repo goes. exitus is the AI Agents entry only.
+R18 Leaked keys or fabricated results: PASS. No key in history (R7). Every number in the voiceover comes from run 8, a finished run, read from the live API; backtest losing cases are published.
+R19 Tag @coingecko_api and @superteam when building in public: PENDING. X post text is in SUBMISSION-agents.md, owner posts it.
+R20 Access terms: INFO. The key is the hackathon Analyst key, server side only, never shared or published; it ends Dec 31 2026 and the access-form deadline (Dec 12) is not a constraint now that the key is issued.

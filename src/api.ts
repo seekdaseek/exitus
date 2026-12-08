@@ -76,6 +76,8 @@ export function makeApi(d: ApiDeps) {
     if (maxLoss === null || maxLoss <= 0 || maxLoss > 0.1) throw new ApiError(400, 'bad_impact', 'max_loss is a fraction in (0, 0.1]: 0.01 means 1 percent')
     const given = typeof a.mint === 'string' ? a.mint.trim() : typeof a.token === 'string' ? a.token.trim() : ''
     if (!given) throw new ApiError(400, 'bad_mint', 'mint is required: a Solana mint address, or a ticker or name such as STONK')
+    // checked before any limiter or CoinGecko call: a mint is 32 to 44 characters, a ticker or name is short text without control characters
+    if (given.length > 64 || /[\u0000-\u001f\u007f]/.test(given)) throw new ApiError(400, 'bad_mint', 'mint must be at most 64 characters of plain text: a Solana mint address, or a ticker or name')
     // abuse limits: each plan costs CoinGecko and Jupiter calls every 5 minutes
     const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000)
     if (recent.length >= LIMITS.perIpPerHour) throw new ApiError(429, 'rate_limited', `at most ${LIMITS.perIpPerHour} plans per hour`)
@@ -104,6 +106,8 @@ export function makeApi(d: ApiDeps) {
     }
     hits.set(ip, [...recent, now])
     const tok = await d.cg.tokenData(mint).catch((e: Error) => {
+      // CoinGecko answering 404 for this mint means it does not know the token: that is the caller's input, not an outage
+      if ((e as { status?: number }).status === 404) throw new ApiError(404, 'token_not_found', `CoinGecko has no onchain data for mint ${mint}. Check the address, or give a ticker or name.`)
       throw new ApiError(502, 'data_unavailable:coingecko_price', e.message)
     })
     const token = randomBytes(18).toString('base64url')
@@ -170,12 +174,16 @@ export function makeApi(d: ApiDeps) {
   const readBody = (req: http.IncomingMessage): Promise<string> =>
     new Promise((resolve, reject) => {
       let n = 0
+      let over = false
       const parts: Buffer[] = []
       req.on('data', (c: Buffer) => {
         n += c.length
+        if (over) return
         if (n > 8192) {
+          // answer 413 first, then drop the connection (destroying here would cut the answer off)
+          over = true
+          parts.length = 0
           reject(new ApiError(413, 'too_large', 'body over 8 KB'))
-          req.destroy()
         } else parts.push(c)
       })
       req.on('end', () => resolve(Buffer.concat(parts).toString('utf8')))
@@ -251,7 +259,10 @@ export function makeApi(d: ApiDeps) {
       }
       return send(res, 404, { error: 'not found' })
     } catch (e) {
-      if (e instanceof ApiError) return send(res, e.status, { error: e.message, code: e.code, ...(Object.keys(e.details).length ? { details: e.details } : {}) })
+      if (e instanceof ApiError) {
+        if (e.status === 413) res.once('finish', () => req.destroy())
+        return send(res, e.status, { error: e.message, code: e.code, ...(Object.keys(e.details).length ? { details: e.details } : {}) }, e.status === 413 ? { connection: 'close' } : {})
+      }
       console.error('api', (e as Error).message)
       return send(res, 500, { error: 'internal error' })
     }

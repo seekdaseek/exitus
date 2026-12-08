@@ -6,6 +6,8 @@ Sells a long-tail Solana token position without crashing the pool. Every 5 minut
 
 Live: <https://exitus.ochinimus.app> (page, track record, plan form) · MCP: `https://exitus.ochinimus.app/mcp` · Data provided by [CoinGecko](https://www.coingecko.com).
 
+Built for the Long Tail hackathon (AI Agents track). First commit 7 Dec 2026, so the whole project is new work from the hackathon.
+
 ## Screenshots
 
 Taken from the live page, https://exitus.ochinimus.app, on 7 Dec 2026.
@@ -16,7 +18,7 @@ Taken from the live page, https://exitus.ochinimus.app, on 7 Dec 2026.
 
 ![The backtest, a model: every gain with the share sold beside it](docs/screenshots/backtest-sold-share.png)
 
-## How the CoinGecko API is used
+## How Coingecko API is used
 
 Analyst key, server side only (`x-cg-pro-api-key`), base `https://pro-api.coingecko.com/api/v3`, network `solana`. Every call is logged (endpoint, status, ms) in the `calls` table.
 
@@ -42,7 +44,7 @@ Needs Node 22.13+ (built-in `node:sqlite`), a CoinGecko Analyst API key. No runt
 ```bash
 git clone <this repo> exitus && cd exitus
 npm ci
-npm test            # 66 tests, 63 run here; 3 localnet tests are skipped without LOCALNET_RPC
+npm test            # 67 tests, 64 run here; 3 localnet tests are skipped without LOCALNET_RPC
 npm run build
 printf 'COINGECKO_API_KEY=%s\nPORT=3048\nEXITUS_DB=./exitus.db\n' "$(cat /path/to/key-file)" > .env   # keep it out of git
 ```
