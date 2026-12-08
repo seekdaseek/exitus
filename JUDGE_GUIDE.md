@@ -2,7 +2,7 @@
 
 exitus plans how to sell a long-tail Solana token position without crashing its pool. It runs in shadow mode: it reads real CoinGecko trades and real Jupiter quotes every 5 minutes and records what it would have sold. Nothing is signed or sent.
 
-Live: https://exitus.ochinimus.app  |  Data by CoinGecko (https://www.coingecko.com/)
+Live: https://exitus.ochinimus.app  |  Data provided by CoinGecko (https://www.coingecko.com)
 
 ## Minute 0 to 1: the page
 

@@ -16,4 +16,4 @@ About 365 spoken words. Bracketed values are read off the screen at recording ti
 
 [2:20] The backtest is a model, not fills. On [21] pools exitus lost to a one-shot sale in a quarter to nearly half of the cases. Every gain is shown with the share sold beside it: at twenty five thousand dollars over a day, it typically sold about a quarter of the position. Live execution is not built.
 
-[2:42] exitus. Shadow mode, nothing sold. Data by CoinGecko.
+[2:42] exitus. Shadow mode, nothing sold. Data provided by CoinGecko.

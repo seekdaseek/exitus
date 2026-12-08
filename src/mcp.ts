@@ -3,6 +3,8 @@
  * Used by the HTTP route POST /mcp (backend = this process) and by the stdio bridge (backend = the REST API).
  * Tools: plan_exit (shadow only), run_status, cancel_exit. Nothing here can sign or send anything.
  */
+import { ATTRIBUTION } from './cg.js'
+
 export const SERVER_INFO = { name: 'exitus', version: '0.2.0' }
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05']
 
@@ -34,7 +36,7 @@ export const TOOLS = [
   },
   {
     name: 'run_status',
-    description: 'Status of a run: state, sold vs allowed per tick, the one-shot comparison, loss vs the $1 Jupiter reference and vs CoinGecko spot, refusals with reasons. Data by CoinGecko (https://www.coingecko.com/).',
+    description: 'Status of a run: state, sold vs allowed per tick, the one-shot comparison, loss vs the $1 Jupiter reference and vs CoinGecko spot, refusals with reasons. Data provided by CoinGecko (https://www.coingecko.com).',
     inputSchema: { type: 'object', properties: { id: { type: 'integer', description: 'run id from plan_exit' } }, required: ['id'], additionalProperties: false },
   },
   {
@@ -64,7 +66,7 @@ export async function handleRpc(msg: unknown, backend: Backend): Promise<object 
           protocolVersion: PROTOCOLS.includes(want) ? want : PROTOCOLS[0],
           capabilities: { tools: { listChanged: false } },
           serverInfo: SERVER_INFO,
-          instructions: 'exitus plans gradual exits in SHADOW MODE: nothing is signed. Data by CoinGecko (https://www.coingecko.com/); quotes by Jupiter.',
+          instructions: 'exitus plans gradual exits in SHADOW MODE: nothing is signed. Data provided by CoinGecko (https://www.coingecko.com); quotes by Jupiter.',
         })
       }
       case 'ping':
@@ -74,7 +76,7 @@ export async function handleRpc(msg: unknown, backend: Backend): Promise<object 
       case 'tools/call': {
         const name = p.name
         const a = (p.arguments ?? {}) as Record<string, unknown>
-        const text = (o: unknown, isError = false) => ok(m.id, { content: [{ type: 'text', text: JSON.stringify(o, null, 1) }], isError })
+        const text = (o: unknown, isError = false) => ok(m.id, { content: [{ type: 'text', text: JSON.stringify(o && typeof o === 'object' && !Array.isArray(o) ? { attribution: ATTRIBUTION, ...(o as object) } : o, null, 1) }], isError })
         try {
           if (name === 'plan_exit') return text(await backend.planExit(a))
           if (name === 'run_status') {

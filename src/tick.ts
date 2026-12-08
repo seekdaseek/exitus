@@ -86,7 +86,7 @@ export async function runTick(deps: Deps, planId: number) {
     jupiterImpact: decision.quote?.impact ?? null,
     rule: RULE_VERSION,
     notes: decision.notes,
-    source: 'Data by CoinGecko (pool, trades); quotes by Jupiter',
+    source: 'Data provided by CoinGecko (pool, trades); quotes by Jupiter',
   }
   deps.store.insertTick({
     plan_id: plan.id,

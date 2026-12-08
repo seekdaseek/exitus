@@ -50,7 +50,7 @@ test('the page is served with a strict CSP and the shadow-mode statement', async
   assert.equal(r.status, 200)
   assert.match(r.headers.get('content-security-policy') ?? '', /default-src 'none'/)
   const html = await r.text()
-  for (const s of ['SHADOW MODE', 'Nothing is signed', 'do not change other buyers', 'Data by', 'coingecko.com']) assert.ok(html.includes(s), s)
+  for (const s of ['SHADOW MODE', 'Nothing is signed', 'do not change other buyers', 'Data provided by', 'coingecko.com']) assert.ok(html.includes(s), s)
   assert.equal((await fetch(t.base + '/app.js')).status, 200)
   assert.equal((await fetch(t.base + '/backtest/summary.json')).status, 200)
   assert.equal((await fetch(t.base + '/../src/index.ts')).status, 404)
@@ -74,7 +74,7 @@ test('a visitor plan is shadow, wave 0, has a cancel token, and shows in the run
   const v = (await (await fetch(t.base + `/api/runs/${o.id}`)).json()) as any
   assert.equal(v.plan.mode, 'shadow')
   assert.ok('lossVsRef' in v.losses && 'lossVsSpot' in v.losses)
-  assert.equal(v.attribution.url, 'https://www.coingecko.com/')
+  assert.equal(v.attribution.url, 'https://www.coingecko.com')
   await t.close()
 })
 
@@ -178,6 +178,7 @@ test('MCP over HTTP: initialize, tools/list, plan_exit, run_status, cancel_exit,
   const refused = await rpc({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'plan_exit', arguments: { mint: MINT, amount_usd: 5 } } })
   assert.equal(refused.json.result.isError, true)
   assert.match(refused.json.result.content[0].text, /bad_amount/)
+  for (const r of [plan, st, cancel, refused]) assert.deepEqual(JSON.parse(r.json.result.content[0].text).attribution, { text: 'Data provided by CoinGecko', url: 'https://www.coingecko.com' }, 'every MCP payload carries the attribution')
   assert.equal((await rpc({ jsonrpc: '2.0', id: 8, method: 'nope' })).json.error.code, -32601)
   assert.equal((await rpc({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'nope', arguments: {} } })).json.error.code, -32602)
   assert.equal((await rpc('garbage')).json.error.code, -32600)

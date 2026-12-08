@@ -4,7 +4,7 @@ Sells a long-tail Solana token position without crashing the pool. Every 5 minut
 
 **Status: shadow mode only.** exitus cuts impact cost; it does not protect you from the price falling while it waits, so the floor matters. Nothing is signed, nothing is sold, no transaction has ever been sent by this code. Each slice is "filled" at that tick's Jupiter quote. Live execution is not wired (`live_not_enabled`). See [what is not proven](#what-is-not-proven).
 
-Live: <https://exitus.ochinimus.app> (page, track record, plan form) · MCP: `https://exitus.ochinimus.app/mcp` · Data by [CoinGecko](https://www.coingecko.com/).
+Live: <https://exitus.ochinimus.app> (page, track record, plan form) · MCP: `https://exitus.ochinimus.app/mcp` · Data provided by [CoinGecko](https://www.coingecko.com).
 
 ## Screenshots
 

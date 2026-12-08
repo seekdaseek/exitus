@@ -12,7 +12,7 @@ const pct = (f, d = 2) => (f === null || f === undefined || !Number.isFinite(f) 
 const when = (ms) => new Date(ms).toISOString().slice(5, 16).replace('T', ' ')
 function src(kind) {
   const jup = kind === 'jup'
-  return h('a', { class: 'src' + (jup ? ' jup' : ''), href: jup ? 'https://jup.ag/' : 'https://www.coingecko.com/', rel: 'noopener noreferrer', title: jup ? 'Quote by Jupiter' : 'Data by CoinGecko' }, jup ? 'JUP' : 'CG')
+  return h('a', { class: 'src' + (jup ? ' jup' : ''), href: jup ? 'https://jup.ag/' : 'https://www.coingecko.com', rel: 'noopener noreferrer', title: jup ? 'Quote by Jupiter' : 'Data provided by CoinGecko' }, jup ? 'JUP' : 'CG')
 }
 // a number with its source link(s): 'cg', 'jup' or 'both' (a CoinGecko price against a Jupiter quote)
 function n(text, kind, cls) {

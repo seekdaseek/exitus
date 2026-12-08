@@ -1,7 +1,7 @@
 /** CoinGecko onchain client (Analyst key, server only). Every call is logged with endpoint, status and time. */
 import { num } from './num.js'
 
-export const ATTRIBUTION = { text: 'Data by CoinGecko', url: 'https://www.coingecko.com/' } as const
+export const ATTRIBUTION = { text: 'Data provided by CoinGecko', url: 'https://www.coingecko.com' } as const
 export const NETWORK = 'solana'
 
 export interface CallLogger {

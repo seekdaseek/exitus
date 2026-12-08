@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>exitus (shadow mode): plans a long-tail exit without crashing the pool</title>
-<meta name="description" content="exitus sells at most a share of the real buy flow each tick, never past a loss limit, and refuses on bad data. Shadow mode: nothing is signed. Data by CoinGecko.">
+<meta name="description" content="exitus sells at most a share of the real buy flow each tick, never past a loss limit, and refuses on bad data. Shadow mode: nothing is signed. Data provided by CoinGecko.">
 <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
 <header>
   <h1>exitus <span class="mode">shadow mode: nothing is sold</span></h1>
   <p class="tag"><b>Shadow mode: it plans and simulates, it does not sell or sign anything.</b> Plans the sale of a long-tail Solana position without crashing the pool: each 5 minutes, it simulates selling at most a share of the buys that actually happened, never past a loss limit, never under a floor. Refuses on stale or failed data and says which call failed. At the deadline it stops and reports what is unsold; it never dumps.</p>
-  <p class="src-line">Data by <a href="https://www.coingecko.com/" rel="noopener noreferrer">CoinGecko</a>. Quotes by Jupiter. Every number below carries its source: <span class="srcdemo"><a class="src" href="https://www.coingecko.com/" rel="noopener noreferrer">CG</a> = CoinGecko data</span>, <span class="srcdemo"><a class="src jup" href="https://jup.ag/" rel="noopener noreferrer">JUP</a> = Jupiter quote</span>.</p>
+  <p class="src-line">Data provided by <a href="https://www.coingecko.com" rel="noopener noreferrer">CoinGecko</a>. Quotes by Jupiter. Every number below carries its source: <span class="srcdemo"><a class="src" href="https://www.coingecko.com" rel="noopener noreferrer">CG</a> = CoinGecko data</span>, <span class="srcdemo"><a class="src jup" href="https://jup.ag/" rel="noopener noreferrer">JUP</a> = Jupiter quote</span>.</p>
 </header>
 <div class="banner" role="note">
   <strong>SHADOW MODE. Nothing is signed. Nothing is sold.</strong>
@@ -62,7 +62,7 @@
   </section>
 </main>
 <footer>
-  <p class="small">Data by <a href="https://www.coingecko.com/" rel="noopener noreferrer">CoinGecko</a>. Not investment advice. Shadow mode: no transaction is ever signed by this page.</p>
+  <p class="small">Data provided by <a href="https://www.coingecko.com" rel="noopener noreferrer">CoinGecko</a>. Not investment advice. Shadow mode: no transaction is ever signed by this page.</p>
 </footer>
 <script src="/app.js?v=3"></script>
 </body>

@@ -39,7 +39,7 @@ Target length 2:40, hard limit 3:00 (the listing says up to 3 minutes). Voiceove
 - Shows: honest numbers, a model not fills.
 
 2:42 to 2:50 Scene 6, close.
-- Back at the top: headline again with "shadow mode: nothing is sold", then the URL and "Data by CoinGecko" line. End card text: exitus.ochinimus.app, github.com/seekdaseek/exitus.
+- Back at the top: headline again with "shadow mode: nothing is sold", then the URL and "Data provided by CoinGecko" line. End card text: exitus.ochinimus.app, github.com/seekdaseek/exitus.
 
 ## Rules
 - Every number said in the voiceover is read from the screen at recording time. Replace the bracketed values in VOICEOVER.md.
