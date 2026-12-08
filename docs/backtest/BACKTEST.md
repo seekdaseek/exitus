@@ -1,6 +1,6 @@
 # exitus backtest: a MODEL, not fills
 
-Every number here is computed from CoinGecko hourly OHLCV and pool reserves with the formulas below. Nothing was sold. Real fills differ (routing across pools, concentrated liquidity, MEV, other traders reacting to our sells). Data by CoinGecko (https://www.coingecko.com/).
+Every number here is computed from CoinGecko hourly OHLCV and pool reserves with the formulas below. Nothing was sold. Real fills differ (routing across pools, concentrated liquidity, MEV, other traders reacting to our sells). Data provided by CoinGecko (https://www.coingecko.com).
 
 Pools: 21 long-tail Solana pools (liquidity $25k to $1.5M, at least 10 days of hourly history), 39,828 cases = pool x start hour (every 6 h) x size x horizon x impact mode. Cases from the same pool overlap in time, so they are NOT independent; read the table as a distribution, not as 39,828 separate trials. List of pools: `pools.json`; every case: `cases.csv`; every case where exitus came out worse: `losing-cases.csv` (nothing removed).
 
