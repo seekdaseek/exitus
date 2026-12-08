@@ -44,7 +44,7 @@ Scope: fresh clone, live endpoints, hostile inputs on REST and MCP, shadow mode 
 
 | # | Check | Result | Evidence |
 |---|---|---|---|
-| A1 | Fresh clone builds and tests | PASS | Clone of the repo (14 commits), `npm ci` 0 vulnerabilities, `npm test`: 66 tests (63 pass, 3 localnet skipped) before the fixes below, 67 tests (64 pass, 0 fail, 3 skipped) after. No `.env` in the clone. |
+| A1 | Fresh clone builds and tests | PASS | Clone of the repo (15 commits after the rewrites; 14 at the first run), `npm ci` 0 vulnerabilities, `npm test`: 66 tests (63 pass, 3 localnet skipped) before the fixes below, 67 tests (64 pass, 0 fail, 3 skipped) after. No `.env` in the clone. |
 | A2 | Live endpoints | PASS | /, /app.js, /style.css, /api/health (mode shadow, keyConfigured true), /api/runs, /api/track, /api/runs/N, /backtest/*, /mcp answer as documented. Runs 5 to 7 active, run 8 finished, 1 to 4, 9, 10 cancelled. PM2 exitus and exitus-tunnel online. |
 | A3 | Hostile REST input (94 cases against the live URL: bad mints, 10k-char mints, null bytes, emoji, wrong types, negative and huge amounts, 1e999, NaN, odd bodies, deep nesting, duplicate and `__proto__` keys, wrong content types, 5 MB body, path tricks including encoded `..`, `.env`, `.git`, db and source paths, 20 KB URLs, PUT/DELETE/PATCH/TRACE) | FAIL then PASS | Every case now returns a 4xx with a code, or a named upstream 502. No stack, path or secret in any body. Three FAILs found, fixed, retested (F7 to F9 below). |
 | A4 | Hostile MCP input (45 cases: bad JSON, 300-item batch, junk batch, odd ids, params null or array, unknown tools, bad args for all three tools, `mode: live`, `participation: 5`, prompt-injection text in the mint field, wave-run cancel with wrong, missing, number and 7 KB tokens) | PASS | All answered as JSON-RPC errors or `isError` results. Wave runs 5 and 8 could not be cancelled (`not_cancellable`). Run ids 1.5, "8", -1 refused. Oversize MCP body now gets HTTP 413 (see F7). |
@@ -73,13 +73,13 @@ Retest after redeploy (8 Dec 2026): the 94 REST cases and 45 MCP cases above wer
 
 Listing: superteam.fun/earn/listing/long-tail-ai-agents-with-coingecko-data, status OPEN, deadline 2026-12-15 23:59:59 UTC, type hackathon. Seven form fields, same as 7 Dec.
 
-R1 First commit Dec 6 or later: PASS. First commit 2026-12-07 14:01:17 +0200, author and committer dates; all 14 commits are Dec 7 or Dec 8.
+R1 First commit Dec 6 or later: PASS. First commit 2026-12-07 14:01:17 +0200, author and committer dates; all 15 commits are Dec 7 or Dec 8.
 R2 README with setup steps: PASS. "Run it from this README".
 R3 .env.example with no real keys: PASS. Tracked, variable names and placeholders only; the live key value does not occur in the tree.
 R4 README section "How Coingecko API is used": PASS. Heading renamed to the listing's wording on Dec 8.
 R5 README section "How Solana is used": PASS.
 R6 Two to four screenshots or GIFs: PASS with 3 (run tick table, refusal, backtest); the 4th, the connector chat, is the owner's to add.
-R7 No keys in history: PASS. The live key value (27 characters, sha256 prefix b45c6228) searched with a fixed-string match in all 14 commits and the working tree: 0 hits; pattern scan for CG- keys, 64-byte arrays, PEM, sk-, xox, ghp_ also 0; positive control passed.
+R7 No keys in history: PASS. The live key value (27 characters, sha256 prefix b45c6228) searched with a fixed-string match in all 15 commits and the working tree: 0 hits (rechecked after the last rewrite); pattern scan for CG- keys, 64-byte arrays, PEM, sk-, xox, ghp_ also 0; positive control passed.
 R8 No legal name: PASS after fix. The legal name does not appear in any file or commit. The author's first name appeared twice (LOG.md, docs/CONNECTOR.md); removed from the tree and from history. Commit identity is seekdaseek with the GitHub noreply address on all commits; no personal email anywhere.
 R9 Coingecko data attributed per the attribution guide: PASS. "Data by CoinGecko" is not an allowed form; replaced with "Data provided by CoinGecko" linked to https://www.coingecko.com on the page (header and footer), /api/health and every API answer, the MCP server instructions and every MCP payload (also errors), README and docs. Deployed and checked live Dec 8. Note: the guide's on-chain text form is "On-chain data provided by GeckoTerminal"; the owner asked for the CoinGecko form everywhere, which the guide also lists as "Powered by Coingecko API".
 R10 Coingecko API data is core: PASS. Token trades size every slice; spot, pool data, OHLCV and search feed the rest.

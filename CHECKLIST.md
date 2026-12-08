@@ -9,7 +9,7 @@ Deadline 2026-12-15 23:59:59 UTC. Listing: superteam.fun/earn/listing/long-tail-
 - [ ] README has 2 to 4 screenshots or GIFs. Three are in (run tick table, refusal, backtest, docs/screenshots/, taken from the live page 7 Dec 2026). Add the Claude connector chat screenshot as docs/screenshots/connector-chat.png and one README line for it (that makes 4, the maximum). Retake the run table after the Dec 9 recording if you want newer ticks.
 - [x] "Data provided by CoinGecko", linked to https://www.coingecko.com, on the page (header and footer), in /api/health and every API answer, in the MCP server instructions and in every MCP payload, README and docs. Deployed and checked live 8 Dec 2026. Check the page and /api/health again on the day.
 - [x] The listing wants an existing project to describe what was built from 1 Dec. exitus is new: first commit 7 Dec 2026 14:01 +0200 (git log), and the README says so in one line.
-- [x] No leaked keys. 8 Dec 2026: the live key value (27 characters, sha256 prefix b45c6228) searched with fixed-string match in all 14 commits and the working tree: 0 hits; positive control passed. Re-run before going public, and after any new commit.
+- [x] No leaked keys. 8 Dec 2026: the live key value (27 characters, sha256 prefix b45c6228) searched with fixed-string match in all 15 commits and the working tree: 0 hits; positive control passed. Re-run before going public, and after any new commit.
 - [ ] Demo video up to 3 minutes, on YouTube, Loom or X, viewable logged out. Link goes in form field 2.
 - [ ] Live link: the page https://exitus.ochinimus.app answers and /api/health shows keyConfigured true and activePlans above 0.
 - [ ] One project per track: exitus is the AI Agents entry only.
