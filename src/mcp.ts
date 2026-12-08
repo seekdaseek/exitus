@@ -8,6 +8,14 @@ import { ATTRIBUTION } from './cg.js'
 export const SERVER_INFO = { name: 'exitus', version: '0.2.0' }
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05']
 
+/** Decisions about the position or the token. These are valid answers (isError false). Everything else (bad input, rate limits, upstream down, internal) stays an error. */
+const REFUSALS = new Set(['oneshot_is_fine', 'ambiguous', 'token_not_found', 'mint_not_found', 'not_a_token_mint', 'bad_decimals', 'decimals_mismatch'])
+export const isRefusal = (c: unknown): boolean => typeof c === 'string' && (REFUSALS.has(c) || c.startsWith('unsupported_mint_extension'))
+const refusalFields = (d: Record<string, unknown>) => ({
+  ...(d.token ? { token: d.token } : {}),
+  ...(d.oneShotLossVsRef !== undefined ? { one_shot_loss_vs_reference: d.oneShotLossVsRef, one_shot_loss_vs_spot: d.oneShotLossVsSpot, per_slice_limit: d.perSliceLimit, one_shot_quoted_out_usd: d.oneShotQuotedOutUsd, position_spot_usd: d.positionSpotUsd } : {}),
+})
+
 export interface Backend {
   planExit(args: Record<string, unknown>): Promise<unknown>
   runStatus(id: number): Promise<unknown>
@@ -18,7 +26,7 @@ export const TOOLS = [
   {
     name: 'plan_exit',
     description:
-      'Plan a gradual exit of a Solana token position in SHADOW MODE: nothing is signed or sold. Every 5 minutes the run reads the token\'s real buy flow from CoinGecko and "sells" at most a share (default 10%) of the buys observed since the previous tick, at that tick\'s Jupiter quote, never past a realised-loss limit (default 1%) and never under a price floor. It refuses on stale or failed data and names the failed call; at the deadline it stops and reports the unsold remainder. Returns the resolved token (name, mint), the run id, a cancel token (shown once) and the one-shot quote for comparison. Token-2022 mints with extensions other than metadata are refused. TRADE-OFF: exitus cuts impact cost; it does not protect you from the price falling while it waits, so the floor matters. If one sale of the whole position already loses no more than the per-slice limit, it refuses with oneshot_is_fine and tells you to sell now (both loss numbers are in the answer); override_oneshot=true starts the run anyway and the override is logged.',
+      'Plan a gradual exit of a Solana token position in SHADOW MODE: nothing is signed or sold. Every 5 minutes the run reads the token\'s real buy flow from CoinGecko and "sells" at most a share (default 10%) of the buys observed since the previous tick, at that tick\'s Jupiter quote, never past a realised-loss limit (default 1%) and never under a price floor. Result field decision is planned (a run was created) or refused (reason, message, token, and for oneshot_is_fine both loss numbers); a refusal is a normal answer, not an error: tell the user what it says. isError is only for bad input, rate limits, upstream outages and internal faults. It refuses on stale or failed data and names the failed call; at the deadline it stops and reports the unsold remainder. Returns the resolved token (name, mint), the run id, a cancel token (shown once) and the one-shot quote for comparison. Token-2022 mints with extensions other than metadata are refused. TRADE-OFF: exitus cuts impact cost; it does not protect you from the price falling while it waits, so the floor matters. If one sale of the whole position already loses no more than the per-slice limit, it refuses with oneshot_is_fine and tells you to sell now (both loss numbers are in the answer); override_oneshot=true starts the run anyway and the override is logged.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -78,7 +86,7 @@ export async function handleRpc(msg: unknown, backend: Backend): Promise<object 
         const a = (p.arguments ?? {}) as Record<string, unknown>
         const text = (o: unknown, isError = false) => ok(m.id, { content: [{ type: 'text', text: JSON.stringify(o && typeof o === 'object' && !Array.isArray(o) ? { attribution: ATTRIBUTION, ...(o as object) } : o, null, 1) }], isError })
         try {
-          if (name === 'plan_exit') return text(await backend.planExit(a))
+          if (name === 'plan_exit') return text({ decision: 'planned', ...((await backend.planExit(a)) as object) })
           if (name === 'run_status') {
             const id = asInt(a.id)
             if (id === null) return text({ error: 'id must be a positive integer' }, true)
@@ -92,6 +100,11 @@ export async function handleRpc(msg: unknown, backend: Backend): Promise<object 
           return err(m.id, -32602, `unknown tool ${String(name)}`)
         } catch (e) {
           const c = (e as { code?: unknown }).code
+          if (name === 'plan_exit' && isRefusal(c)) {
+            // a refusal is an answer, not a fault: normal result, same fields every time
+            const d = ((e as { details?: Record<string, unknown> }).details ?? {}) as Record<string, unknown>
+            return text({ decision: 'refused', reason: c, message: (e as Error).message, ...refusalFields(d), details: d })
+          }
           return text({ error: (typeof c === 'string' ? c + ': ' : '') + (e as Error).message }, true)
         }
       }

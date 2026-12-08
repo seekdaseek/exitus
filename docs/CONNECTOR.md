@@ -24,6 +24,10 @@ Team or Enterprise plans: an Owner adds it under Organization settings, then Con
 - Ask "how is run N doing?" for `run_status`: the per-tick reasons, sold vs allowed, the one-shot comparison.
 - Cancel a plan you made: `cancel_exit` with the cancel token the plan showed once. Wave runs cannot be cancelled this way.
 
+## Refusals are answers, not failures
+
+`plan_exit` returns a refusal (`oneshot_is_fine`, `ambiguous`, `token_not_found`, a mint it cannot reason about) as a normal tool result with `decision: refused`, the reason, the resolved token and mint, and for `oneshot_is_fine` both loss numbers. Claude shows it as a normal answer. A started run has `decision: planned`. `isError` is true only for bad input, rate limits, an upstream outage or an internal fault. (Changed 8 Dec 2026: before that, refusals came back as errors and Claude's UI showed "Plan exit Failed".)
+
 ## Tickers and names
 
 `plan_exit` takes a mint address, a ticker or a name in the same field. A ticker is resolved by exitus itself with CoinGecko onchain search on Solana, so it works in clients that have no CoinGecko MCP: exact ticker or name match (case-insensitive), pools counted only when their reserves are at most 100 times their 24h volume (impostor tokens report absurd reserves), liquidity summed per token, deepest wins. If the two deepest are within 3x of each other the call refuses with `ambiguous` and the top 3 (name, mint, liquidity); repeat with the mint. If nothing real matches: `token_not_found`. Every reply, plan or refusal, names the resolved token and mint, so check them.

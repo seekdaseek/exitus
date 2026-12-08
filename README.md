@@ -44,7 +44,7 @@ Needs Node 22.13+ (built-in `node:sqlite`), a CoinGecko Analyst API key. No runt
 ```bash
 git clone <this repo> exitus && cd exitus
 npm ci
-npm test            # 67 tests, 64 run here; 3 localnet tests are skipped without LOCALNET_RPC
+npm test            # 68 tests, 65 run here; 3 localnet tests are skipped without LOCALNET_RPC
 npm run build
 printf 'COINGECKO_API_KEY=%s\nPORT=3048\nEXITUS_DB=./exitus.db\n' "$(cat /path/to/key-file)" > .env   # keep it out of git
 ```

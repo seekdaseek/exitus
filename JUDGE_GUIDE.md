@@ -47,7 +47,7 @@ curl -s -X POST https://exitus.ochinimus.app/mcp -H 'content-type: application/j
 
 - CoinGecko: token-level trades (the buy flow that sizes every slice), onchain token price and pool data, hourly OHLCV (backtest). See README "How the CoinGecko API is used". The key is server side only.
 - Solana: Jupiter quotes for the Solana pair, the mint account read over Solana RPC (Token-2022 extension refusals), and the allowance layer in `src/chain/` (tested on a local validator only, see below).
-- Run it yourself: README "Run it from this README". `npm test`: 64 pass, 3 localnet tests skipped without a local validator.
+- Run it yourself: README "Run it from this README". `npm test`: 65 pass, 3 localnet tests skipped without a local validator.
 - The backtest (a model) with every case published: `docs/backtest/BACKTEST.md`.
 
 ## What is NOT proven

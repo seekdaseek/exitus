@@ -248,12 +248,23 @@ test('F1 over HTTP and MCP: a small position gets oneshot_is_fine (409) with bot
   assert.match(made.hours_note, /24 h/)
   const v = (await (await fetch(t.base + `/api/runs/${made.id}`)).json()) as any
   assert.equal(v.plan.oneshotOverride, 'visitor override')
-  // MCP: the refusal is a tool error that names the code and the numbers
+  // MCP: the refusal is a normal tool result (isError false) with decision, reason, both loss numbers, the token and the attribution
   const rpc = async (a: Record<string, unknown>) => ((await (await post(t.base + '/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'plan_exit', arguments: a } })).json()) as any).result
   const refused = await rpc({ mint: MINT, amount_usd: 50 })
-  assert.equal(refused.isError, true)
-  assert.match(refused.content[0].text, /oneshot_is_fine: Token Test \(TST\), mint \w+\. Sell now\..*% loss against the \$1 reference/s)
-  assert.equal((await rpc({ mint: MINT, amount_usd: 50, override_oneshot: true })).isError, false)
+  assert.equal(refused.isError, false, 'a refusal is an answer, not a failure')
+  const rj = JSON.parse(refused.content[0].text)
+  assert.equal(rj.decision, 'refused')
+  assert.equal(rj.reason, 'oneshot_is_fine')
+  assert.match(rj.message, /Token Test \(TST\), mint \w+\. Sell now\..*% loss against the \$1 reference/s)
+  assert.equal(typeof rj.one_shot_loss_vs_reference, 'number')
+  assert.equal(typeof rj.one_shot_loss_vs_spot, 'number')
+  assert.equal(typeof rj.per_slice_limit, 'number')
+  assert.equal(rj.token.symbol, 'TST')
+  assert.ok(rj.token.mint)
+  assert.equal(rj.attribution.text, 'Data provided by CoinGecko')
+  const started = await rpc({ mint: MINT, amount_usd: 50, override_oneshot: true })
+  assert.equal(started.isError, false)
+  assert.equal(JSON.parse(started.content[0].text).decision, 'planned')
   await t.close()
 })
 
@@ -338,12 +349,12 @@ test('a mint skips the search and the reply still names the token and mint; a re
   await t.close()
 })
 
-test('MCP plan_exit takes a ticker; an ambiguous one comes back as an error with the candidates in the text', async () => {
+test('MCP plan_exit takes a ticker; an ambiguous one is a refusal result (not an error) with the candidates', async () => {
   const t = await boot(true, tickerCg([{ base: REAL, liq: 900_000, vol: 800_000 }, { base: OTHER, liq: 500_000, vol: 400_000 }]))
   const rpc = async (a: Record<string, unknown>) => (await (await post(t.base + '/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'plan_exit', arguments: a } })).json()) as any
   const bad = await rpc({ mint: 'STONK', amount_usd: 500 })
-  assert.equal(bad.result.isError, true)
-  assert.match(bad.result.content[0].text, /ambiguous/)
+  assert.equal(bad.result.isError, false)
+  assert.equal(JSON.parse(bad.result.content[0].text).reason, 'ambiguous')
   assert.ok(bad.result.content[0].text.includes(REAL) && bad.result.content[0].text.includes(OTHER))
   const t2 = await boot(true, tickerCg(impostorPools))
   const ok = (await (await post(t2.base + '/mcp', { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'plan_exit', arguments: { mint: 'STONK', amount_usd: 500 } } })).json()) as any
@@ -387,4 +398,21 @@ test('hostile bodies: extra fields cannot change mode, rule, status or the cance
   assert.equal((await post(down.base + '/api/plans', good)).status, 502, 'a real CoinGecko outage is still a 502')
   await unknown.close()
   await down.close()
+})
+
+test('MCP: refusals are results, faults stay errors', async () => {
+  const unknown = await boot(true, { ...cg, async tokenData() { throw new CgError(404, 'coingecko 404 /x') } })
+  const down = await boot(true, { ...cg, async tokenData() { throw new CgError(500, 'coingecko 500 /x') } })
+  const t = await boot()
+  const rpc = async (b: { base: string }, a: Record<string, unknown>) => ((await (await post(b.base + '/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'plan_exit', arguments: a } })).json()) as any).result
+  const nf = await rpc(unknown, { ...good, mint: '11111111111111111111111111111111' })
+  assert.equal(nf.isError, false)
+  assert.equal(JSON.parse(nf.content[0].text).reason, 'token_not_found')
+  assert.equal(JSON.parse(nf.content[0].text).attribution.url, 'https://www.coingecko.com')
+  for (const [b, a] of [[t, { ...good, amount_usd: -1 }], [t, { ...good, mint: 'x'.repeat(65) }], [t, { ...good, hours: 999 }], [down, good]] as const) {
+    const r = await rpc(b, { ...a })
+    assert.equal(r.isError, true, JSON.stringify(a))
+    assert.ok(JSON.parse(r.content[0].text).error)
+  }
+  await unknown.close(); await down.close(); await t.close()
 })

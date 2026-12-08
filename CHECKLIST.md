@@ -23,7 +23,7 @@ Deadline 2026-12-15 23:59:59 UTC. Listing: superteam.fun/earn/listing/long-tail-
 - [ ] Waves: wave 1 should be finished or near its end (Dec 10 13:50Z), wave 2 started Dec 10 18:00Z, wave 3 started Dec 13 18:00Z. Check /api/track: no wave shows an error.
 - [ ] PM2 `exitus` and `exitus-tunnel` online on the VPS, restarts not climbing.
 - [ ] CoinGecko Analyst key ends 31 Dec 2026. Do not rely on the live page after that; say so in the README.
-- [ ] The README test count (64 pass, 3 skipped) still matches `npm test`.
+- [ ] The README test count (65 pass, 3 skipped) still matches `npm test`.
 
 ## Honesty lines (must stay true in every text)
 - Shadow mode: nothing was sold, nothing signed. Say it in the video's first 10 seconds and in field 5.

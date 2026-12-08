@@ -16,8 +16,8 @@ async function call(method: 'GET' | 'POST', path: string, body?: unknown): Promi
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(30_000),
   })
-  const j = (await r.json().catch(() => ({}))) as { error?: string; code?: string }
-  if (!r.ok) throw new Error(`${j.code ?? r.status}: ${j.error ?? 'request failed'}`)
+  const j = (await r.json().catch(() => ({}))) as { error?: string; code?: string; details?: Record<string, unknown> }
+  if (!r.ok) throw Object.assign(new Error(j.error ?? 'request failed'), { code: j.code ?? String(r.status), details: j.details ?? {} })
   return j
 }
 
